@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace FundeAtributo
 {
-    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.18")]
+    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.19")]
     public class Plugin : BaseUnityPlugin
     {
         public static Plugin Inst;
@@ -42,7 +42,7 @@ namespace FundeAtributo
             CampoMelhoria = typeof(InventoryGui).GetField("m_craftUpgradeItem", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             Harmony harmonia = new Harmony("yuri.HerancaDeAtributos");
             harmonia.PatchAll(typeof(Plugin).Assembly);
-            Logger.LogInfo("Herança de Atributos 1.0.18");
+            Logger.LogInfo("Herança de Atributos 1.0.19");
         }
 
         int LerNumero(string chave, int padrao)
@@ -156,8 +156,8 @@ namespace FundeAtributo
             GUI.DrawTexture(caixa, Fundo());
             GUILayout.BeginArea(new Rect(caixa.x + 16f, caixa.y + 14f, largura, caixa.height - 28f));
             Linha("Herança de Atributos", titulo, largura);
-            Linha("Arma com arma, roupa com roupa, escudo com escudo, pingente com pingente.", texto, largura);
-            Linha("Cajado fundido solta o tiro de cada um. Ossinho, wisp e chaves de boss ficam numa ferramenta só.", texto, largura);
+            Linha("Arma com arma, roupa com roupa, escudo com escudo. Amuleto e pingente fundem entre si.", texto, largura);
+            Linha("Cajado fundido solta o tiro de todos: fogo, gelo, raio, veneno, raiz e o que cada cajado faz.", texto, largura);
             Linha("Escudo: primeiro o que some, depois o que fica. O que fica guarda o aparar, a adrenalina de aparo e a defesa mais alta.", texto, largura);
             Linha("Com a janela aberta o personagem não anda, não olha e não bate.", texto, largura);
             List<ItemDrop.ItemData> itens = Itens(Player.m_localPlayer);
@@ -256,11 +256,11 @@ namespace FundeAtributo
             if (Familia(destino) == 2)
                 Avisar(jogador, "O escudo que ficou guarda o aparar, a adrenalina de aparo e a defesa mais alta.");
             else if (Familia(destino) == 4)
-                Avisar(jogador, "O pingente que ficou usa os efeitos de todos.");
+                Avisar(jogador, "O amuleto que ficou usa os efeitos de todos.");
             else if (Familia(destino) == 5)
                 Avisar(jogador, "A ferramenta que ficou abre, procura e ilumina no lugar das outras.");
             else if (extra.projeteis != null && extra.projeteis != "")
-                Avisar(jogador, "O cajado que ficou solta os tiros dos dois.");
+                Avisar(jogador, "O cajado que ficou solta o tiro de todos os cajados.");
             else
                 Avisar(jogador, "Atributo passado pra " + Nome(destino) + ".");
             origem = null;
@@ -284,7 +284,7 @@ namespace FundeAtributo
                 return 2;
             if (tipo == ItemDrop.ItemData.ItemType.Helmet || tipo == ItemDrop.ItemData.ItemType.Chest || tipo == ItemDrop.ItemData.ItemType.Legs || tipo == ItemDrop.ItemData.ItemType.Hands || tipo == ItemDrop.ItemData.ItemType.Shoulder)
                 return 3;
-            if (tipo == ItemDrop.ItemData.ItemType.Trinket)
+            if (tipo == ItemDrop.ItemData.ItemType.Trinket || EhAmuleto(item))
                 return 4;
             if (EhFerramenta(item))
                 return 5;
@@ -312,17 +312,48 @@ namespace FundeAtributo
             return false;
         }
 
+        static bool EhAmuleto(ItemDrop.ItemData item)
+        {
+            if (item == null || item.m_shared == null)
+                return false;
+            if (NomeCombina(item, "amulet") || NomeCombina(item, "trinket") || NomeCombina(item, "necklace") || NomeCombina(item, "pendant") || NomeCombina(item, "talisman") || NomeCombina(item, "charm"))
+                return true;
+            return false;
+        }
+
+        static bool NomeCombina(ItemDrop.ItemData item, string pedaco)
+        {
+            string nome = item.m_shared.m_name == null ? "" : item.m_shared.m_name.ToLowerInvariant();
+            if (nome.Contains(pedaco))
+                return true;
+            if (item.m_dropPrefab != null && item.m_dropPrefab.name != null && item.m_dropPrefab.name.ToLowerInvariant().Contains(pedaco))
+                return true;
+            return false;
+        }
+
         static bool EhCajado(ItemDrop.ItemData item)
         {
-            if (item == null || item.m_shared == null || item.m_shared.m_attack == null || item.m_shared.m_attack.m_attackProjectile == null)
+            if (item == null || item.m_shared == null)
                 return false;
             Skills.SkillType habilidade = item.m_shared.m_skillType;
             if (habilidade == Skills.SkillType.ElementalMagic || habilidade == Skills.SkillType.BloodMagic)
                 return true;
-            string nome = item.m_shared.m_name == null ? "" : item.m_shared.m_name.ToLowerInvariant();
-            if (nome.Contains("staff") || nome.Contains("dundr"))
+            if (NomeCombina(item, "staff") || NomeCombina(item, "dundr") || NomeCombina(item, "trollstav"))
                 return true;
             return false;
+        }
+
+        static void GuardarCajado(ItemDrop.ItemData item, Bonus bonus)
+        {
+            if (!EhCajado(item))
+                return;
+            if (item.m_dropPrefab != null && item.m_dropPrefab.name != null && item.m_dropPrefab.name != "")
+            {
+                bonus.projeteis = Acrescentar(bonus.projeteis, "c:" + item.m_dropPrefab.name);
+                return;
+            }
+            if (item.m_shared.m_attack != null && item.m_shared.m_attack.m_attackProjectile != null)
+                bonus.projeteis = Acrescentar(bonus.projeteis, "p:" + item.m_shared.m_attack.m_attackProjectile.name);
         }
 
         static List<ItemDrop.ItemData> Itens(Player jogador)
@@ -375,7 +406,7 @@ namespace FundeAtributo
             bonus.adrenalina = Maior(bonus.adrenalina, item.m_shared.m_perfectBlockAdrenaline);
             bonus.parada = Acrescentar(bonus.parada, NomeEfeito(item.m_shared.m_perfectBlockStatusEffect));
             if (EhCajado(item))
-                bonus.projeteis = Acrescentar(bonus.projeteis, item.m_shared.m_attack.m_attackProjectile.name);
+                GuardarCajado(item, bonus);
             if (Familia(item) == 5 && item.m_shared.m_name != null)
                 bonus.funcoes = Acrescentar(bonus.funcoes, item.m_shared.m_name);
             return bonus;
@@ -1206,11 +1237,12 @@ namespace FundeAtributo
             }
         }
 
-        [HarmonyPatch(typeof(Attack), "FireProjectileBurst")]
+        [HarmonyPatch(typeof(Attack), "OnAttackTrigger")]
         static class RajadasDoCajado
         {
             static bool dentro;
-            static MethodInfo metodo;
+            static MethodInfo rajada;
+            static MethodInfo area;
 
             static void Postfix(Attack __instance, Humanoid ___m_character, ItemDrop.ItemData ___m_weapon)
             {
@@ -1221,12 +1253,15 @@ namespace FundeAtributo
                 Bonus bonus = LerGravado(___m_weapon);
                 if (bonus.projeteis == null || bonus.projeteis == "")
                     return;
-                if (metodo == null)
-                    metodo = AccessTools.Method(typeof(Attack), "FireProjectileBurst");
-                if (metodo == null)
-                    return;
-                GameObject original = __instance.m_attackProjectile;
+                if (rajada == null)
+                    rajada = AccessTools.Method(typeof(Attack), "FireProjectileBurst");
+                if (area == null)
+                    area = AccessTools.Method(typeof(Attack), "DoAreaAttack");
+                string atual = __instance.m_attackProjectile == null ? "" : __instance.m_attackProjectile.name;
                 string[] nomes = bonus.projeteis.Split(',');
+                GameObject original = __instance.m_attackProjectile;
+                float eitr = __instance.m_attackEitr;
+                float vigor = __instance.m_attackStamina;
                 dentro = true;
                 try
                 {
@@ -1235,22 +1270,80 @@ namespace FundeAtributo
                         string nome = nomes[i];
                         if (nome == null || nome == "")
                             continue;
-                        if (original != null && original.name == nome)
+                        Attack ataque;
+                        GameObject tiro = TiroDoCajado(nome, out ataque);
+                        if (tiro != null)
+                        {
+                            if (tiro.name == atual)
+                                continue;
+                            __instance.m_attackProjectile = tiro;
+                            __instance.m_attackEitr = 0f;
+                            __instance.m_attackStamina = 0f;
+                            if (rajada != null)
+                                rajada.Invoke(__instance, null);
                             continue;
-                        GameObject prefab = null;
-                        if (ZNetScene.instance != null)
-                            prefab = ZNetScene.instance.GetPrefab(nome);
-                        if (prefab == null)
+                        }
+                        if (ataque == null || ataque == __instance)
                             continue;
-                        __instance.m_attackProjectile = prefab;
-                        metodo.Invoke(__instance, null);
+                        FieldInfo campoPersonagem = AccessTools.Field(typeof(Attack), "m_character");
+                        FieldInfo campoArma = AccessTools.Field(typeof(Attack), "m_weapon");
+                        object pessoaAntes = campoPersonagem == null ? null : campoPersonagem.GetValue(ataque);
+                        object armaAntes = campoArma == null ? null : campoArma.GetValue(ataque);
+                        if (campoPersonagem != null)
+                            campoPersonagem.SetValue(ataque, ___m_character);
+                        if (campoArma != null)
+                            campoArma.SetValue(ataque, ___m_weapon);
+                        try
+                        {
+                            if (ataque.m_attackType == Attack.AttackType.Area && area != null)
+                                area.Invoke(ataque, null);
+                            else if (ataque.m_attackProjectile == null)
+                                ataque.OnAttackTrigger();
+                        }
+                        finally
+                        {
+                            if (campoPersonagem != null)
+                                campoPersonagem.SetValue(ataque, pessoaAntes);
+                            if (campoArma != null)
+                                campoArma.SetValue(ataque, armaAntes);
+                        }
                     }
                 }
                 finally
                 {
                     __instance.m_attackProjectile = original;
+                    __instance.m_attackEitr = eitr;
+                    __instance.m_attackStamina = vigor;
                     dentro = false;
                 }
+            }
+
+            static GameObject TiroDoCajado(string nome, out Attack ataque)
+            {
+                ataque = null;
+                if (nome.StartsWith("p:"))
+                    nome = nome.Substring(2);
+                if (nome.StartsWith("c:"))
+                {
+                    string prefabNome = nome.Substring(2);
+                    GameObject prefab = null;
+                    if (ObjectDB.instance != null)
+                        prefab = ObjectDB.instance.GetItemPrefab(prefabNome);
+                    if (prefab == null && ZNetScene.instance != null)
+                        prefab = ZNetScene.instance.GetPrefab(prefabNome);
+                    if (prefab == null)
+                        return null;
+                    ItemDrop drop = prefab.GetComponent<ItemDrop>();
+                    if (drop == null || drop.m_itemData == null || drop.m_itemData.m_shared == null)
+                        return null;
+                    ataque = drop.m_itemData.m_shared.m_attack;
+                    if (ataque == null)
+                        return null;
+                    return ataque.m_attackProjectile;
+                }
+                if (ZNetScene.instance == null)
+                    return null;
+                return ZNetScene.instance.GetPrefab(nome);
             }
         }
 

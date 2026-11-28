@@ -1,8 +1,8 @@
 {
   "name": "HerancaDeAtributos",
-  "version_number": "1.0.18",
+  "version_number": "1.0.19",
   "website_url": "https://ko-fi.com/yuritavares60974",
-  "description": "Cajado fundido solta fogo, raio, veneno e raiz. Pingente fundido usa todos os efeitos. Ossinho, wisp e chaves de boss ficam numa ferramenta. So no seu jogo. A cada 5 reais no Ko-fi, a sua ideia entra. Escreve na mensagem do donate.",
+  "description": "Amuleto e pingente fundem entre si e o que fica usa todos os efeitos. Cajado fundido solta o tiro de todos os cajados. So no seu jogo. A cada 5 reais no Ko-fi, a sua ideia entra. Escreve na mensagem do donate.",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2350"
   ]

@@ -38,7 +38,7 @@ O formato gravado tem 16 campos. Save antigo ainda abre. A adrenalina entra no d
 
 Com a 1.0.16 no jogo, F7 abre a janela, o personagem não anda, não olha e não bate, e Esc fecha. No F1, dentro de Herança de Atributos, Eixo X e Eixo Y mudam essa janela. Melhorar uma peça fundida daqui para a frente guarda a fusão. A subida 1.0.16 no site ficou em Valheim, Mods e Client-side, time Yuri18189.
 
-A 1.0.18 tira o conjunto automático. A Herança não coloca fúria nenhuma sozinha. Cajado fundido dispara o tiro de cada cajado. Pingente fundido usa todos os efeitos. Ossinho, wisp e chaves de boss fundem numa ferramenta. A subida 1.0.18 no site ficou em Valheim, Mods e Client-side, time Yuri18189.
+A 1.0.19 funde amuleto com pingente. O cajado fundido solta o tiro de todos os cajados, não só de fogo, raio, veneno e raiz. A subida 1.0.19 no site ficou em Valheim, Mods e Client-side, time Yuri18189.
 
 A carta esperada depois de fundir os dois escudos de metal negro e passar o resultado para o de serpente: aparar 1,5, adrenalina 5, bloqueio pelo menos 104 e força 150, mais a resistência a perfuração que o de serpente já tem. Isso só aparece se a fusão for feita com a versão que já copia o dado.
 

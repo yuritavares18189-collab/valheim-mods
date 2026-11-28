@@ -10,9 +10,9 @@ Tecla F7. A janela lista a peça e os valores que podem passar.
 
 Roupa (elmo, peitoral, calça, capa, luva) passa o efeito. O efeito fica na peça que recebeu.
 
-Pingente com pingente. O que fica, equipado, usa os efeitos e as habilidades de todos.
+Pingente e amuleto fundem entre si. O que fica, equipado, usa os efeitos e as habilidades de todos.
 
-Cajado com cajado guarda o tiro de cada um. No ataque saem juntos o fogo, o raio, o veneno e a raiz.
+Cajado com cajado guarda o tiro de cada um. No ataque saem juntos fogo, gelo, raio, veneno, raiz e o efeito próprio de cada cajado fundido.
 
 Ossinho, wisp e as chaves de boss fundem entre si. A ferramenta que fica, equipada, procura prata e afasta a névoa. As chaves abrem enquanto essa ferramenta estiver na bolsa. O troféu do altar não entra nessa fusão.
 
