@@ -1,12 +1,8 @@
 # Herança de Atributos
 
-Escudo com escudo: o primeiro some e o segundo fica.
+Amuleto funde com pingente. Os dois viram um só e sobra um espaço na bolsa. O pingente que fica usa os efeitos dos dois.
 
-Amuleto e pingente fundem entre si. O que fica, equipado, usa os efeitos e as habilidades de todos.
-
-Cajado com cajado solta o tiro de todos. Fogo, gelo, raio, veneno, raiz e o efeito de cada cajado saem no mesmo ataque.
-
-Ossinho, wisp e as chaves de boss fundem numa ferramenta.
+Cajado com cajado solta o tiro de todos. Ossinho, wisp e as chaves de boss fundem numa ferramenta.
 
 Nada disso vem pronto. Você escolhe as duas peças no F7.
 

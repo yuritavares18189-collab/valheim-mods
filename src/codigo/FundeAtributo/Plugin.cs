@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace FundeAtributo
 {
-    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.19")]
+    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.20")]
     public class Plugin : BaseUnityPlugin
     {
         public static Plugin Inst;
@@ -42,7 +42,7 @@ namespace FundeAtributo
             CampoMelhoria = typeof(InventoryGui).GetField("m_craftUpgradeItem", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             Harmony harmonia = new Harmony("yuri.HerancaDeAtributos");
             harmonia.PatchAll(typeof(Plugin).Assembly);
-            Logger.LogInfo("Herança de Atributos 1.0.19");
+            Logger.LogInfo("Herança de Atributos 1.0.20");
         }
 
         int LerNumero(string chave, int padrao)
@@ -156,7 +156,7 @@ namespace FundeAtributo
             GUI.DrawTexture(caixa, Fundo());
             GUILayout.BeginArea(new Rect(caixa.x + 16f, caixa.y + 14f, largura, caixa.height - 28f));
             Linha("Herança de Atributos", titulo, largura);
-            Linha("Arma com arma, roupa com roupa, escudo com escudo. Amuleto e pingente fundem entre si.", texto, largura);
+            Linha("Amuleto funde com pingente: vira um só e sobra um espaço na bolsa.", texto, largura);
             Linha("Cajado fundido solta o tiro de todos: fogo, gelo, raio, veneno, raiz e o que cada cajado faz.", texto, largura);
             Linha("Escudo: primeiro o que some, depois o que fica. O que fica guarda o aparar, a adrenalina de aparo e a defesa mais alta.", texto, largura);
             Linha("Com a janela aberta o personagem não anda, não olha e não bate.", texto, largura);
@@ -226,7 +226,7 @@ namespace FundeAtributo
             }
             if (Familia(origem) == 0 || Familia(origem) != Familia(destino))
             {
-                Avisar(jogador, "Só junta o mesmo tipo: arma, roupa, escudo, pingente ou ferramenta.");
+                Avisar(jogador, "Só junta o mesmo tipo. Amuleto funde com pingente.");
                 return;
             }
             if (Familia(origem) == 5 && PodeEquipar(origem) && !PodeEquipar(destino))
@@ -235,8 +235,14 @@ namespace FundeAtributo
                 origem = destino;
                 destino = troca;
             }
+            if (Familia(origem) == 4 && EhPingente(origem) && !EhPingente(destino))
+            {
+                ItemDrop.ItemData troca = origem;
+                origem = destino;
+                destino = troca;
+            }
             Bonus extra = LerDoItem(origem);
-            if (!extra.Tem())
+            if (!extra.Tem() && Familia(origem) != 4)
             {
                 Avisar(jogador, "Essa peça não tem atributo pra passar.");
                 return;
@@ -256,7 +262,7 @@ namespace FundeAtributo
             if (Familia(destino) == 2)
                 Avisar(jogador, "O escudo que ficou guarda o aparar, a adrenalina de aparo e a defesa mais alta.");
             else if (Familia(destino) == 4)
-                Avisar(jogador, "O amuleto que ficou usa os efeitos de todos.");
+                Avisar(jogador, "Amuleto e pingente viraram um só. Sobrou um espaço na bolsa.");
             else if (Familia(destino) == 5)
                 Avisar(jogador, "A ferramenta que ficou abre, procura e ilumina no lugar das outras.");
             else if (extra.projeteis != null && extra.projeteis != "")
@@ -310,6 +316,13 @@ namespace FundeAtributo
             if (nome.Contains("key") || nome.Contains("crypt") || nome.Contains("seal") || nome.Contains("queen") || nome.Contains("yagluth") || nome.Contains("fader") || nome.Contains("dvergr") || nome.Contains("wish") || nome.Contains("wisp") || nome.Contains("demister"))
                 return true;
             return false;
+        }
+
+        static bool EhPingente(ItemDrop.ItemData item)
+        {
+            if (item == null || item.m_shared == null)
+                return false;
+            return item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Trinket;
         }
 
         static bool EhAmuleto(ItemDrop.ItemData item)

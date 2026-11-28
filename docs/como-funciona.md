@@ -10,7 +10,7 @@ Tecla F7. A janela lista a peça e os valores que podem passar.
 
 Roupa (elmo, peitoral, calça, capa, luva) passa o efeito. O efeito fica na peça que recebeu.
 
-Pingente e amuleto fundem entre si. O que fica, equipado, usa os efeitos e as habilidades de todos.
+Pingente e amuleto fundem entre si e viram uma peça só, então sobra um espaço na bolsa. O pingente que fica usa os efeitos dos dois.
 
 Cajado com cajado guarda o tiro de cada um. No ataque saem juntos fogo, gelo, raio, veneno, raiz e o efeito próprio de cada cajado fundido.
 
