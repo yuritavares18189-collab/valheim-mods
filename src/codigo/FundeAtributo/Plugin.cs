@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Reflection;
 using BepInEx;
 using BepInEx.Configuration;
 using HarmonyLib;
@@ -8,7 +9,7 @@ using UnityEngine;
 
 namespace FundeAtributo
 {
-    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.17")]
+    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.18")]
     public class Plugin : BaseUnityPlugin
     {
         public static Plugin Inst;
@@ -41,7 +42,7 @@ namespace FundeAtributo
             CampoMelhoria = typeof(InventoryGui).GetField("m_craftUpgradeItem", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             Harmony harmonia = new Harmony("yuri.HerancaDeAtributos");
             harmonia.PatchAll(typeof(Plugin).Assembly);
-            Logger.LogInfo("Herança de Atributos 1.0.17");
+            Logger.LogInfo("Herança de Atributos 1.0.18");
         }
 
         int LerNumero(string chave, int padrao)
@@ -84,74 +85,7 @@ namespace FundeAtributo
                 Aberto = false;
                 quadroSemPausa = Time.frameCount;
             }
-            PassarConjuntos(Player.m_localPlayer);
             ManterEfeitos(Player.m_localPlayer);
-        }
-
-        static string conjuntosAssinatura;
-
-        static void PassarConjuntos(Player jogador)
-        {
-            if (jogador == null || jogador.GetInventory() == null)
-                return;
-            List<ItemDrop.ItemData> todos = jogador.GetInventory().GetAllItems();
-            if (todos == null || todos.Count == 0)
-                return;
-            string agora = "";
-            int destino = 0;
-            for (int i = 0; i < todos.Count; i++)
-            {
-                ItemDrop.ItemData item = todos[i];
-                if (item == null || !item.m_equipped || Familia(item) != 3)
-                    continue;
-                agora = agora + "|" + item.m_shared.m_name + ":" + item.m_quality.ToString();
-                destino++;
-            }
-            if (destino == 0 || agora == conjuntosAssinatura)
-                return;
-            Bonus extra = new Bonus();
-            int fontes = 0;
-            for (int i = 0; i < todos.Count; i++)
-            {
-                ItemDrop.ItemData item = todos[i];
-                if (!EhConjuntoPedido(item))
-                    continue;
-                extra = Juntar(extra, LerDoItem(item));
-                fontes++;
-            }
-            if (fontes == 0)
-                return;
-            bool mudou = false;
-            for (int i = 0; i < todos.Count; i++)
-            {
-                ItemDrop.ItemData item = todos[i];
-                if (item == null || !item.m_equipped || Familia(item) != 3)
-                    continue;
-                Bonus ja = LerGravado(item);
-                Bonus junto = Juntar(ja, extra);
-                if (junto.equipar != ja.equipar || junto.resistencias != ja.resistencias || Math.Abs(junto.vigorCasa - ja.vigorCasa) > 0.001f)
-                    mudou = true;
-                Gravar(item, junto);
-            }
-            conjuntosAssinatura = agora;
-            if (mudou)
-                Avisar(jogador, "Os conjuntos foram para a armadura que você está usando.");
-        }
-
-        static bool EhConjuntoPedido(ItemDrop.ItemData item)
-        {
-            if (item == null || item.m_shared == null || item.m_shared.m_name == null)
-                return false;
-            string nome = item.m_shared.m_name;
-            if (nome == "$item_chest_berserker_undead")
-                return true;
-            if (nome == "$item_helmet_berserker")
-                return true;
-            if (nome == "$item_helmet_celebration")
-                return true;
-            if (nome == "$item_helmet_fishinghat")
-                return true;
-            return false;
         }
 
         KeyCode LerTecla()
@@ -222,7 +156,8 @@ namespace FundeAtributo
             GUI.DrawTexture(caixa, Fundo());
             GUILayout.BeginArea(new Rect(caixa.x + 16f, caixa.y + 14f, largura, caixa.height - 28f));
             Linha("Herança de Atributos", titulo, largura);
-            Linha("Elmo, peitoral, calça, capa e luva passam o efeito entre si.", texto, largura);
+            Linha("Arma com arma, roupa com roupa, escudo com escudo, pingente com pingente.", texto, largura);
+            Linha("Cajado fundido solta o tiro de cada um. Ossinho, wisp e chaves de boss ficam numa ferramenta só.", texto, largura);
             Linha("Escudo: primeiro o que some, depois o que fica. O que fica guarda o aparar, a adrenalina de aparo e a defesa mais alta.", texto, largura);
             Linha("Com a janela aberta o personagem não anda, não olha e não bate.", texto, largura);
             List<ItemDrop.ItemData> itens = Itens(Player.m_localPlayer);
@@ -291,8 +226,14 @@ namespace FundeAtributo
             }
             if (Familia(origem) == 0 || Familia(origem) != Familia(destino))
             {
-                Avisar(jogador, "Só arma com arma, roupa com roupa, e escudo com escudo.");
+                Avisar(jogador, "Só junta o mesmo tipo: arma, roupa, escudo, pingente ou ferramenta.");
                 return;
+            }
+            if (Familia(origem) == 5 && PodeEquipar(origem) && !PodeEquipar(destino))
+            {
+                ItemDrop.ItemData troca = origem;
+                origem = destino;
+                destino = troca;
             }
             Bonus extra = LerDoItem(origem);
             if (!extra.Tem())
@@ -314,6 +255,12 @@ namespace FundeAtributo
             Gravar(destino, junto);
             if (Familia(destino) == 2)
                 Avisar(jogador, "O escudo que ficou guarda o aparar, a adrenalina de aparo e a defesa mais alta.");
+            else if (Familia(destino) == 4)
+                Avisar(jogador, "O pingente que ficou usa os efeitos de todos.");
+            else if (Familia(destino) == 5)
+                Avisar(jogador, "A ferramenta que ficou abre, procura e ilumina no lugar das outras.");
+            else if (extra.projeteis != null && extra.projeteis != "")
+                Avisar(jogador, "O cajado que ficou solta os tiros dos dois.");
             else
                 Avisar(jogador, "Atributo passado pra " + Nome(destino) + ".");
             origem = null;
@@ -337,7 +284,45 @@ namespace FundeAtributo
                 return 2;
             if (tipo == ItemDrop.ItemData.ItemType.Helmet || tipo == ItemDrop.ItemData.ItemType.Chest || tipo == ItemDrop.ItemData.ItemType.Legs || tipo == ItemDrop.ItemData.ItemType.Hands || tipo == ItemDrop.ItemData.ItemType.Shoulder)
                 return 3;
+            if (tipo == ItemDrop.ItemData.ItemType.Trinket)
+                return 4;
+            if (EhFerramenta(item))
+                return 5;
             return 0;
+        }
+
+        static bool PodeEquipar(ItemDrop.ItemData item)
+        {
+            if (item == null || item.m_shared == null)
+                return false;
+            return item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Utility || item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Trinket;
+        }
+
+        static bool EhFerramenta(ItemDrop.ItemData item)
+        {
+            if (item == null || item.m_shared == null)
+                return false;
+            if (item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Utility)
+                return true;
+            if (item.m_shared.m_itemType != ItemDrop.ItemData.ItemType.Misc)
+                return false;
+            string nome = item.m_shared.m_name == null ? "" : item.m_shared.m_name.ToLowerInvariant();
+            if (nome.Contains("key") || nome.Contains("crypt") || nome.Contains("seal") || nome.Contains("queen") || nome.Contains("yagluth") || nome.Contains("fader") || nome.Contains("dvergr") || nome.Contains("wish") || nome.Contains("wisp") || nome.Contains("demister"))
+                return true;
+            return false;
+        }
+
+        static bool EhCajado(ItemDrop.ItemData item)
+        {
+            if (item == null || item.m_shared == null || item.m_shared.m_attack == null || item.m_shared.m_attack.m_attackProjectile == null)
+                return false;
+            Skills.SkillType habilidade = item.m_shared.m_skillType;
+            if (habilidade == Skills.SkillType.ElementalMagic || habilidade == Skills.SkillType.BloodMagic)
+                return true;
+            string nome = item.m_shared.m_name == null ? "" : item.m_shared.m_name.ToLowerInvariant();
+            if (nome.Contains("staff") || nome.Contains("dundr"))
+                return true;
+            return false;
         }
 
         static List<ItemDrop.ItemData> Itens(Player jogador)
@@ -389,6 +374,10 @@ namespace FundeAtributo
             bonus.aparar = Maior(bonus.aparar, item.m_shared.m_timedBlockBonus);
             bonus.adrenalina = Maior(bonus.adrenalina, item.m_shared.m_perfectBlockAdrenaline);
             bonus.parada = Acrescentar(bonus.parada, NomeEfeito(item.m_shared.m_perfectBlockStatusEffect));
+            if (EhCajado(item))
+                bonus.projeteis = Acrescentar(bonus.projeteis, item.m_shared.m_attack.m_attackProjectile.name);
+            if (Familia(item) == 5 && item.m_shared.m_name != null)
+                bonus.funcoes = Acrescentar(bonus.funcoes, item.m_shared.m_name);
             return bonus;
         }
 
@@ -427,6 +416,8 @@ namespace FundeAtributo
             junto.adrenalina = Maior(ja.adrenalina, extra.adrenalina);
             junto.parada = JuntarNomes(ja.parada, extra.parada);
             junto.vigorCasa = MaisUtil(ja.vigorCasa, extra.vigorCasa);
+            junto.projeteis = JuntarNomes(ja.projeteis, extra.projeteis);
+            junto.funcoes = JuntarNomes(ja.funcoes, extra.funcoes);
             return junto;
         }
 
@@ -520,7 +511,7 @@ namespace FundeAtributo
         {
             if (item.m_customData == null)
                 item.m_customData = new Dictionary<string, string>();
-            item.m_customData[Chave] = Num(bonus.fogo) + "|" + Num(bonus.gelo) + "|" + Num(bonus.raio) + "|" + Num(bonus.veneno) + "|" + Num(bonus.espirito) + "|" + Limpo(bonus.resistencias) + "|" + Limpo(bonus.equipar) + "|" + Limpo(bonus.ataque) + "|" + Num(bonus.bloqueio) + "|" + Num(bonus.defesa) + "|" + Num(bonus.aparar) + "|" + Limpo(bonus.parada) + "|" + Num(bonus.adrenalina) + "|" + Num(bonus.vigorCasa);
+            item.m_customData[Chave] = Num(bonus.fogo) + "|" + Num(bonus.gelo) + "|" + Num(bonus.raio) + "|" + Num(bonus.veneno) + "|" + Num(bonus.espirito) + "|" + Limpo(bonus.resistencias) + "|" + Limpo(bonus.equipar) + "|" + Limpo(bonus.ataque) + "|" + Num(bonus.bloqueio) + "|" + Num(bonus.defesa) + "|" + Num(bonus.aparar) + "|" + Limpo(bonus.parada) + "|" + Num(bonus.adrenalina) + "|" + Num(bonus.vigorCasa) + "|" + Limpo(bonus.projeteis) + "|" + Limpo(bonus.funcoes);
         }
 
         static string Num(float valor)
@@ -565,6 +556,11 @@ namespace FundeAtributo
                 bonus.adrenalina = Numero(partes[12]);
             if (partes.Length >= 14)
                 bonus.vigorCasa = Numero(partes[13]);
+            if (partes.Length >= 16)
+            {
+                bonus.projeteis = partes[14];
+                bonus.funcoes = partes[15];
+            }
             return bonus;
         }
 
@@ -906,6 +902,8 @@ namespace FundeAtributo
             public float adrenalina;
             public string parada;
             public float vigorCasa;
+            public string projeteis;
+            public string funcoes;
 
             public bool Tem()
             {
@@ -922,6 +920,10 @@ namespace FundeAtributo
                 if (parada != null && parada != "")
                     return true;
                 if (vigorCasa < -0.001f)
+                    return true;
+                if (projeteis != null && projeteis != "")
+                    return true;
+                if (funcoes != null && funcoes != "")
                     return true;
                 return false;
             }
@@ -947,6 +949,10 @@ namespace FundeAtributo
                     texto = Somar(texto, "adrenalina " + ((int)adrenalina).ToString());
                 if (vigorCasa < -0.001f)
                     texto = Somar(texto, "vigor em casa " + ((int)(vigorCasa * 100f)).ToString() + "%");
+                if (projeteis != null && projeteis != "")
+                    texto = Somar(texto, "tiros");
+                if (funcoes != null && funcoes != "")
+                    texto = Somar(texto, "ferramenta");
                 if (resistencias != null && resistencias != "")
                     texto = Somar(texto, NomeRes(resistencias));
                 if (equipar != null && equipar != "")
@@ -1197,6 +1203,79 @@ namespace FundeAtributo
                 }
                 if (gravado < -0.001f && gravado < nativo - 0.001f)
                     __result += gravado;
+            }
+        }
+
+        [HarmonyPatch(typeof(Attack), "FireProjectileBurst")]
+        static class RajadasDoCajado
+        {
+            static bool dentro;
+            static MethodInfo metodo;
+
+            static void Postfix(Attack __instance, Humanoid ___m_character, ItemDrop.ItemData ___m_weapon)
+            {
+                if (dentro || Inst == null || !Inst.Ligado.Value || __instance == null)
+                    return;
+                if (___m_character != Player.m_localPlayer || ___m_weapon == null)
+                    return;
+                Bonus bonus = LerGravado(___m_weapon);
+                if (bonus.projeteis == null || bonus.projeteis == "")
+                    return;
+                if (metodo == null)
+                    metodo = AccessTools.Method(typeof(Attack), "FireProjectileBurst");
+                if (metodo == null)
+                    return;
+                GameObject original = __instance.m_attackProjectile;
+                string[] nomes = bonus.projeteis.Split(',');
+                dentro = true;
+                try
+                {
+                    for (int i = 0; i < nomes.Length; i++)
+                    {
+                        string nome = nomes[i];
+                        if (nome == null || nome == "")
+                            continue;
+                        if (original != null && original.name == nome)
+                            continue;
+                        GameObject prefab = null;
+                        if (ZNetScene.instance != null)
+                            prefab = ZNetScene.instance.GetPrefab(nome);
+                        if (prefab == null)
+                            continue;
+                        __instance.m_attackProjectile = prefab;
+                        metodo.Invoke(__instance, null);
+                    }
+                }
+                finally
+                {
+                    __instance.m_attackProjectile = original;
+                    dentro = false;
+                }
+            }
+        }
+
+        [HarmonyPatch(typeof(Inventory), "HaveItem", new System.Type[] { typeof(string), typeof(bool) })]
+        static class ChaveHerdada
+        {
+            static void Postfix(Inventory __instance, string name, ref bool __result)
+            {
+                if (__result || Inst == null || !Inst.Ligado.Value || name == null || name == "" || __instance == null)
+                    return;
+                List<ItemDrop.ItemData> todos = __instance.GetAllItems();
+                if (todos == null)
+                    return;
+                for (int i = 0; i < todos.Count; i++)
+                {
+                    ItemDrop.ItemData item = todos[i];
+                    if (item == null)
+                        continue;
+                    Bonus bonus = LerGravado(item);
+                    if (bonus.funcoes != null && ContemNome(bonus.funcoes, name))
+                    {
+                        __result = true;
+                        return;
+                    }
+                }
             }
         }
 
