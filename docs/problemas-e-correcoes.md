@@ -40,6 +40,8 @@ Com a 1.0.16 no jogo, F7 abre a janela, o personagem não anda, não olha e não
 
 A 1.0.20 deixa o amuleto fundir com o pingente. Os dois viram um só e sobra um espaço na bolsa. O pingente que fica usa os efeitos dos dois. A subida 1.0.20 no site ficou em Valheim, Mods e Client-side, time Yuri18189.
 
+A 1.0.21 para de chamar o troll no cajado fundido. O tiro de fogo, gelo, raio, veneno e raiz continua. O troll de fogo saía junto e queimava quem usava o cajado. A subida 1.0.21 no site fica em Valheim, Mods e Client-side, time Yuri18189.
+
 A carta esperada depois de fundir os dois escudos de metal negro e passar o resultado para o de serpente: aparar 1,5, adrenalina 5, bloqueio pelo menos 104 e força 150, mais a resistência a perfuração que o de serpente já tem. Isso só aparece se a fusão for feita com a versão que já copia o dado.
 
 ## Rota do Baú

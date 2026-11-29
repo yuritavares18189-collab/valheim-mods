@@ -2,7 +2,7 @@
 
 Amuleto funde com pingente. Os dois viram um só e sobra um espaço na bolsa. O pingente que fica usa os efeitos dos dois.
 
-Cajado com cajado solta o tiro de todos. Ossinho, wisp e as chaves de boss fundem numa ferramenta.
+Cajado com cajado solta o tiro de todos. Nao chama o troll, para o fogo dele nao te queimar. Ossinho, wisp e as chaves de boss fundem numa ferramenta.
 
 Nada disso vem pronto. Você escolhe as duas peças no F7.
 

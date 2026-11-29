@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace FundeAtributo
 {
-    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.20")]
+    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.21")]
     public class Plugin : BaseUnityPlugin
     {
         public static Plugin Inst;
@@ -42,7 +42,7 @@ namespace FundeAtributo
             CampoMelhoria = typeof(InventoryGui).GetField("m_craftUpgradeItem", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             Harmony harmonia = new Harmony("yuri.HerancaDeAtributos");
             harmonia.PatchAll(typeof(Plugin).Assembly);
-            Logger.LogInfo("Herança de Atributos 1.0.20");
+            Logger.LogInfo("Herança de Atributos 1.0.21");
         }
 
         int LerNumero(string chave, int padrao)
@@ -157,7 +157,7 @@ namespace FundeAtributo
             GUILayout.BeginArea(new Rect(caixa.x + 16f, caixa.y + 14f, largura, caixa.height - 28f));
             Linha("Herança de Atributos", titulo, largura);
             Linha("Amuleto funde com pingente: vira um só e sobra um espaço na bolsa.", texto, largura);
-            Linha("Cajado fundido solta o tiro de todos: fogo, gelo, raio, veneno, raiz e o que cada cajado faz.", texto, largura);
+            Linha("Cajado fundido solta o tiro de todos. Não chama o troll, para o fogo dele não te queimar.", texto, largura);
             Linha("Escudo: primeiro o que some, depois o que fica. O que fica guarda o aparar, a adrenalina de aparo e a defesa mais alta.", texto, largura);
             Linha("Com a janela aberta o personagem não anda, não olha e não bate.", texto, largura);
             List<ItemDrop.ItemData> itens = Itens(Player.m_localPlayer);
@@ -1296,7 +1296,7 @@ namespace FundeAtributo
                                 rajada.Invoke(__instance, null);
                             continue;
                         }
-                        if (ataque == null || ataque == __instance)
+                        if (ataque == null || ataque == __instance || InvocaCriatura(ataque))
                             continue;
                         FieldInfo campoPersonagem = AccessTools.Field(typeof(Attack), "m_character");
                         FieldInfo campoArma = AccessTools.Field(typeof(Attack), "m_weapon");
@@ -1329,6 +1329,24 @@ namespace FundeAtributo
                     __instance.m_attackStamina = vigor;
                     dentro = false;
                 }
+            }
+
+            static bool InvocaCriatura(Attack ataque)
+            {
+                if (ataque == null)
+                    return false;
+                if (TemCriatura(ataque.m_spawnOnTrigger))
+                    return true;
+                if (TemCriatura(ataque.m_spawnOnHit))
+                    return true;
+                return false;
+            }
+
+            static bool TemCriatura(GameObject prefab)
+            {
+                if (prefab == null)
+                    return false;
+                return prefab.GetComponent<Character>() != null;
             }
 
             static GameObject TiroDoCajado(string nome, out Attack ataque)

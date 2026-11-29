@@ -1,8 +1,8 @@
 {
   "name": "HerancaDeAtributos",
-  "version_number": "1.0.20",
+  "version_number": "1.0.21",
   "website_url": "https://ko-fi.com/yuritavares60974",
-  "description": "Amuleto funde com pingente e vira um so, sobrando um espaco na bolsa. O que fica usa os efeitos dos dois. So no seu jogo. A cada 5 reais no Ko-fi, a sua ideia entra. Escreve na mensagem do donate.",
+  "description": "Cajado fundido solta os tiros e nao chama o troll que te queima. So no seu jogo. A cada 5 reais no Ko-fi, a sua ideia entra. Escreve na mensagem do donate.",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2350"
   ]
