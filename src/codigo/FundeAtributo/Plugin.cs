@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace FundeAtributo
 {
-    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.22")]
+    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.23")]
     public class Plugin : BaseUnityPlugin
     {
         public static Plugin Inst;
@@ -42,7 +42,7 @@ namespace FundeAtributo
             CampoMelhoria = typeof(InventoryGui).GetField("m_craftUpgradeItem", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             Harmony harmonia = new Harmony("yuri.HerancaDeAtributos");
             harmonia.PatchAll(typeof(Plugin).Assembly);
-            Logger.LogInfo("Herança de Atributos 1.0.22");
+            Logger.LogInfo("Herança de Atributos 1.0.23");
         }
 
         int LerNumero(string chave, int padrao)
@@ -156,7 +156,7 @@ namespace FundeAtributo
             GUI.DrawTexture(caixa, Fundo());
             GUILayout.BeginArea(new Rect(caixa.x + 16f, caixa.y + 14f, largura, caixa.height - 28f));
             Linha("Herança de Atributos", titulo, largura);
-            Linha("Berloque com berloque, amuleto com pingente: viram um só e o que fica usa o poder de todos.", texto, largura);
+            Linha("Berloque com berloque: o que fica usa a habilidade de todos, não só o efeito. Dano, esquiva, magia, armadura, corrida, nado e regeneração.", texto, largura);
             Linha("Cajado fundido solta o tiro de todos. Não chama o troll, para o fogo dele não te queimar.", texto, largura);
             Linha("Escudo: primeiro o que some, depois o que fica. O que fica guarda o aparar, a adrenalina de aparo e a defesa mais alta.", texto, largura);
             Linha("Com a janela aberta o personagem não anda, não olha e não bate.", texto, largura);
@@ -262,7 +262,7 @@ namespace FundeAtributo
             if (Familia(destino) == 2)
                 Avisar(jogador, "O escudo que ficou guarda o aparar, a adrenalina de aparo e a defesa mais alta.");
             else if (Familia(destino) == 4)
-                Avisar(jogador, "Virou um só. O que fica usa o poder de todos e sobrou um espaço na bolsa.");
+                Avisar(jogador, "Virou um só. O que fica usa a habilidade de todos e sobrou um espaço na bolsa.");
             else if (Familia(destino) == 5)
                 Avisar(jogador, "A ferramenta que ficou abre, procura e ilumina no lugar das outras.");
             else if (extra.projeteis != null && extra.projeteis != "")
@@ -711,6 +711,85 @@ namespace FundeAtributo
             return "Passa: " + bonus.Texto();
         }
 
+        static FieldInfo campoHashEfeito;
+
+        static FieldInfo CampoHashEfeito()
+        {
+            if (campoHashEfeito == null)
+                campoHashEfeito = typeof(StatusEffect).GetField("m_nameHash", BindingFlags.Instance | BindingFlags.NonPublic);
+            return campoHashEfeito;
+        }
+
+        static int HashHabilidade(string nome)
+        {
+            int h = 23;
+            string texto = "yuri.hab." + nome;
+            for (int i = 0; i < texto.Length; i++)
+                h = unchecked(h * 31 + texto[i]);
+            if (h == 0)
+                h = 1;
+            return h;
+        }
+
+        static string IdEfeito(StatusEffect efeito)
+        {
+            if (efeito == null)
+                return "";
+            if (efeito.m_name != null && efeito.m_name != "")
+                return efeito.m_name;
+            if (efeito.name != null)
+                return efeito.name;
+            return "";
+        }
+
+        static StatusEffect AcharEfeitoNoItem(string nome)
+        {
+            if (nome == null || nome == "" || ObjectDB.instance == null || ObjectDB.instance.m_items == null)
+                return null;
+            List<GameObject> lista = ObjectDB.instance.m_items;
+            for (int i = 0; i < lista.Count; i++)
+            {
+                if (lista[i] == null)
+                    continue;
+                ItemDrop drop = lista[i].GetComponent<ItemDrop>();
+                if (drop == null || drop.m_itemData == null || drop.m_itemData.m_shared == null)
+                    continue;
+                if (EfeitoEh(drop.m_itemData.m_shared.m_equipStatusEffect, nome))
+                    return drop.m_itemData.m_shared.m_equipStatusEffect;
+                if (EfeitoEh(drop.m_itemData.m_shared.m_setStatusEffect, nome))
+                    return drop.m_itemData.m_shared.m_setStatusEffect;
+            }
+            return null;
+        }
+
+        static StatusEffect AcharQualquer(string nome)
+        {
+            StatusEffect efeito = AcharEfeito(nome);
+            if (efeito != null)
+                return efeito;
+            return AcharEfeitoNoItem(nome);
+        }
+
+        static void LigarHabilidade(SEMan mana, StatusEffect efeito, string id)
+        {
+            int hash = HashHabilidade(id);
+            if (mana.GetStatusEffect(hash) != null)
+                return;
+            FieldInfo campo = CampoHashEfeito();
+            if (campo == null)
+                return;
+            int antigo = (int)campo.GetValue(efeito);
+            campo.SetValue(efeito, hash);
+            try
+            {
+                mana.AddStatusEffect(efeito, false, 1, 0f, 0);
+            }
+            finally
+            {
+                campo.SetValue(efeito, antigo);
+            }
+        }
+
         static void ManterEfeitos(Player jogador)
         {
             List<string> quer = new List<string>();
@@ -723,26 +802,63 @@ namespace FundeAtributo
             SEMan mana = jogador.GetSEMan();
             if (mana == null)
                 return;
+            List<string> habilidades = new List<string>();
+            List<string> efeitosNormais = new List<string>();
+            for (int i = 0; i < quer.Count; i++)
+            {
+                StatusEffect efeito = AcharQualquer(quer[i]);
+                if (efeito is SE_Stats)
+                {
+                    string id = IdEfeito(efeito);
+                    if (id != "" && !habilidades.Contains(id))
+                        habilidades.Add(id);
+                    continue;
+                }
+                if (!efeitosNormais.Contains(quer[i]))
+                    efeitosNormais.Add(quer[i]);
+            }
             for (int i = EfeitosLigados.Count - 1; i >= 0; i--)
             {
-                if (quer.Contains(EfeitosLigados[i]))
+                string token = EfeitosLigados[i];
+                if (token.StartsWith("h:"))
+                {
+                    string id = token.Substring(2);
+                    if (habilidades.Contains(id))
+                        continue;
+                    int hash = HashHabilidade(id);
+                    if (mana.GetStatusEffect(hash) != null)
+                        mana.RemoveStatusEffect(hash, true);
+                    EfeitosLigados.RemoveAt(i);
                     continue;
-                if (EfeitoNativo(jogador, EfeitosLigados[i]))
+                }
+                if (efeitosNormais.Contains(token))
                     continue;
-                StatusEffect velho = AcharEfeito(EfeitosLigados[i]);
-                if (velho != null)
+                if (EfeitoNativo(jogador, token))
+                    continue;
+                StatusEffect velho = AcharEfeito(token);
+                if (velho != null && !(velho is SE_Stats))
                     mana.RemoveStatusEffect(velho, true);
                 EfeitosLigados.RemoveAt(i);
             }
-            for (int i = 0; i < quer.Count; i++)
+            for (int i = 0; i < efeitosNormais.Count; i++)
             {
-                StatusEffect efeito = AcharEfeito(quer[i]);
-                if (efeito == null)
+                StatusEffect efeito = AcharEfeito(efeitosNormais[i]);
+                if (efeito == null || efeito is SE_Stats)
                     continue;
                 if (!mana.HaveStatusEffect(efeito))
                     mana.AddStatusEffect(efeito, false, 1, 0f, 0);
-                if (!EfeitosLigados.Contains(quer[i]))
-                    EfeitosLigados.Add(quer[i]);
+                if (!EfeitosLigados.Contains(efeitosNormais[i]))
+                    EfeitosLigados.Add(efeitosNormais[i]);
+            }
+            for (int i = 0; i < habilidades.Count; i++)
+            {
+                StatusEffect efeito = AcharQualquer(habilidades[i]);
+                if (!(efeito is SE_Stats))
+                    continue;
+                LigarHabilidade(mana, efeito, habilidades[i]);
+                string token = "h:" + habilidades[i];
+                if (!EfeitosLigados.Contains(token))
+                    EfeitosLigados.Add(token);
             }
         }
 
@@ -895,29 +1011,187 @@ namespace FundeAtributo
             }
         }
 
+        static string JuntarTexto(string texto, string pedaco)
+        {
+            if (pedaco == null || pedaco == "")
+                return texto;
+            if (texto == null || texto == "")
+                return pedaco;
+            return texto + ", " + pedaco;
+        }
+
+        static string NomeSkillTipo(Skills.SkillType tipo)
+        {
+            if ((int)tipo == 0)
+                return "";
+            if ((int)tipo == 999)
+                return "todas";
+            string n = tipo.ToString();
+            if (n == "Bows")
+                return "arcos";
+            if (n == "Spears")
+                return "lanças";
+            if (n == "Dodge")
+                return "esquiva";
+            if (n == "ElementalMagic")
+                return "magia elemental";
+            if (n == "BloodMagic")
+                return "magia de sangue";
+            if (n == "Clubs")
+                return "maças";
+            if (n == "Swords")
+                return "espadas";
+            if (n == "Axes")
+                return "machados";
+            if (n == "Knives")
+                return "facas";
+            if (n == "Polearms")
+                return "hastas";
+            if (n == "Blocking")
+                return "bloqueio";
+            if (n == "Crossbows")
+                return "bestas";
+            if (n == "Unarmed")
+                return "desarmado";
+            if (n == "Run")
+                return "corrida";
+            if (n == "Swim")
+                return "natação";
+            if (n == "Jump")
+                return "pulo";
+            if (n == "Sneak")
+                return "furtividade";
+            return n;
+        }
+
+        static string NomeSkill(Skills.SkillType tipo, float mod)
+        {
+            if (mod > -0.01f && mod < 0.01f)
+                return "";
+            string nome = NomeSkillTipo(tipo);
+            if (nome == "")
+                return "";
+            return "habilidade de " + nome;
+        }
+
+        static string PedaçoDano(float valor, string nome)
+        {
+            if (valor > -0.01f && valor < 0.01f)
+                return "";
+            return "dano de " + nome;
+        }
+
+        static string DescreverHabilidade(SE_Stats stats)
+        {
+            if (stats == null)
+                return "";
+            string texto = "";
+            texto = JuntarTexto(texto, NomeSkill(stats.m_skillLevel, stats.m_skillLevelModifier));
+            texto = JuntarTexto(texto, NomeSkill(stats.m_skillLevel2, stats.m_skillLevelModifier2));
+            texto = JuntarTexto(texto, NomeSkill(stats.m_raiseSkill, stats.m_raiseSkillModifier));
+            if (stats.m_damageModifier > 0.001f || stats.m_damageModifier < -0.001f)
+            {
+                string qual = NomeSkillTipo(stats.m_modifyAttackSkill);
+                if (qual == "")
+                    qual = "ataque";
+                texto = JuntarTexto(texto, "dano de " + qual);
+            }
+            HitData.DamageTypes dano = stats.m_percentigeDamageModifiers;
+            texto = JuntarTexto(texto, PedaçoDano(dano.m_blunt, "contusão"));
+            texto = JuntarTexto(texto, PedaçoDano(dano.m_slash, "corte"));
+            texto = JuntarTexto(texto, PedaçoDano(dano.m_pierce, "perfuração"));
+            texto = JuntarTexto(texto, PedaçoDano(dano.m_fire, "fogo"));
+            texto = JuntarTexto(texto, PedaçoDano(dano.m_frost, "gelo"));
+            texto = JuntarTexto(texto, PedaçoDano(dano.m_lightning, "raio"));
+            texto = JuntarTexto(texto, PedaçoDano(dano.m_poison, "veneno"));
+            texto = JuntarTexto(texto, PedaçoDano(dano.m_spirit, "espírito"));
+            if (stats.m_addArmor > 0.01f || stats.m_armorMultiplier > 0.001f)
+                texto = JuntarTexto(texto, "armadura");
+            if (stats.m_healthRegenMultiplier > 1.01f)
+                texto = JuntarTexto(texto, "regeneração de vida");
+            if (stats.m_staminaRegenMultiplier > 1.01f)
+                texto = JuntarTexto(texto, "regeneração de vigor");
+            if (stats.m_eitrRegenMultiplier > 1.01f)
+                texto = JuntarTexto(texto, "regeneração de eitr");
+            if (stats.m_healthUpFront > 0.01f || stats.m_healthOverTime > 0.01f)
+                texto = JuntarTexto(texto, "rajada de vida");
+            if (stats.m_staminaUpFront > 0.01f || stats.m_staminaOverTime > 0.01f)
+                texto = JuntarTexto(texto, "rajada de vigor");
+            if (stats.m_eitrUpFront > 0.01f || stats.m_eitrOverTime > 0.01f)
+                texto = JuntarTexto(texto, "rajada de eitr");
+            if (stats.m_speedModifier > 0.001f)
+                texto = JuntarTexto(texto, "corrida");
+            if (stats.m_swimSpeedModifier > 0.001f)
+                texto = JuntarTexto(texto, "nado");
+            if (stats.m_runStaminaUseModifier < -0.001f || stats.m_attackStaminaUseModifier < -0.001f || stats.m_blockStaminaUseModifier < -0.001f || stats.m_dodgeStaminaUseModifier < -0.001f || stats.m_swimStaminaUseModifier < -0.001f || stats.m_jumpStaminaUseModifier < -0.001f || stats.m_sneakStaminaUseModifier < -0.001f)
+                texto = JuntarTexto(texto, "menos vigor");
+            if (stats.m_mods != null)
+            {
+                for (int i = 0; i < stats.m_mods.Count; i++)
+                {
+                    HitData.DamageModPair par = stats.m_mods[i];
+                    if (Forca(par.m_modifier) >= 3)
+                        texto = JuntarTexto(texto, "resistência a " + NomeTipoDano(par.m_type));
+                }
+            }
+            return texto;
+        }
+
+        static string NomeTipoDano(HitData.DamageType tipo)
+        {
+            if (tipo == HitData.DamageType.Blunt)
+                return "contusão";
+            if (tipo == HitData.DamageType.Slash)
+                return "corte";
+            if (tipo == HitData.DamageType.Pierce)
+                return "perfuração";
+            if (tipo == HitData.DamageType.Fire)
+                return "fogo";
+            if (tipo == HitData.DamageType.Frost)
+                return "gelo";
+            if (tipo == HitData.DamageType.Lightning)
+                return "raio";
+            if (tipo == HitData.DamageType.Poison)
+                return "veneno";
+            if (tipo == HitData.DamageType.Spirit)
+                return "espírito";
+            return tipo.ToString();
+        }
+
         static string DescreverEfeitos(string nomes)
         {
             bool furto = false;
             bool outro = false;
+            string hab = "";
+            List<string> vistos = new List<string>();
             string[] partes = nomes.Split(',');
             for (int i = 0; i < partes.Length; i++)
             {
                 if (partes[i] == "")
                     continue;
+                StatusEffect efeito = AcharQualquer(partes[i]);
+                if (efeito is SE_Stats)
+                {
+                    string id = IdEfeito(efeito);
+                    if (id != "" && !vistos.Contains(id))
+                    {
+                        vistos.Add(id);
+                        hab = JuntarTexto(hab, DescreverHabilidade((SE_Stats)efeito));
+                    }
+                    continue;
+                }
                 if (EhFurtividade(partes[i]))
                     furto = true;
                 else
                     outro = true;
             }
-            string texto = "";
+            string texto = hab;
             if (furto)
-                texto = "furtividade";
+                texto = JuntarTexto(texto, "furtividade");
             if (outro)
-            {
-                if (texto != "")
-                    texto = texto + ", ";
-                texto = texto + "efeito herdado";
-            }
+                texto = JuntarTexto(texto, "efeito herdado");
+            if (texto == "")
+                texto = "habilidade do berloque";
             return texto;
         }
 

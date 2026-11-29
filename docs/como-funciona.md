@@ -12,7 +12,7 @@ Roupa (elmo, peitoral, calça, capa, luva) passa o efeito. O efeito fica na peç
 
 Pingente e amuleto fundem entre si e viram uma peça só, então sobra um espaço na bolsa. O pingente que fica usa os efeitos dos dois.
 
-Cajado com cajado guarda o tiro de cada um. No ataque saem juntos fogo, gelo, raio, veneno, raiz e o efeito próprio de cada cajado fundido. Cajado que invoca criatura, como o do troll, não é chamado de novo: o troll de fogo acertava quem usava o cajado. Berloque com berloque também funde. O que fica equipado usa o poder de todos: movimento, esquiva, nado, eitr, calor e o efeito de cada um.
+Cajado com cajado guarda o tiro de cada um. No ataque saem juntos fogo, gelo, raio, veneno, raiz e o efeito próprio de cada cajado fundido. Cajado que invoca criatura, como o do troll, não é chamado de novo: o troll de fogo acertava quem usava o cajado. Berloque com berloque também funde. O que fica equipado usa a habilidade de todos, não só o efeito: dano de corte, perfuração e maça, habilidade de arco, lança, esquiva e magia, armadura, corrida, nado e a regeneração de cada um.
 
 Ossinho, wisp e as chaves de boss fundem entre si. A ferramenta que fica, equipada, procura prata e afasta a névoa. As chaves abrem enquanto essa ferramenta estiver na bolsa. O troféu do altar não entra nessa fusão.
 

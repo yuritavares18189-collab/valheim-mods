@@ -2,7 +2,7 @@
 
 Amuleto funde com pingente. Os dois viram um só e sobra um espaço na bolsa. O pingente que fica usa os efeitos dos dois.
 
-Berloque com berloque funde e vira um só. O que fica usa o poder de todos: coroa, brincos, pingente, manto, coração e o resto da lista.
+Berloque com berloque funde e vira um só. O que fica usa a habilidade de todos, não só o efeito: dano, esquiva, magia, armadura, corrida, nado e regeneração. Coroa, brincos, pingente, manto, coração e o resto da lista.
 
 Cajado com cajado solta o tiro de todos. Nao chama o troll, para o fogo dele nao te queimar. Ossinho, wisp e as chaves de boss fundem numa ferramenta.
 

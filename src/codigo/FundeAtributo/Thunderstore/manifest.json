@@ -1,8 +1,8 @@
 {
   "name": "HerancaDeAtributos",
-  "version_number": "1.0.22",
+  "version_number": "1.0.23",
   "website_url": "https://ko-fi.com/yuritavares60974",
-  "description": "Berloque funde com berloque e o que fica usa o poder de todos. So no seu jogo. A cada 5 reais no Ko-fi, a sua ideia entra. Escreve na mensagem do donate.",
+  "description": "Berloque funde com berloque e o que fica usa a habilidade de todos, nao so o efeito. So no seu jogo. A cada 5 reais no Ko-fi, a sua ideia entra. Escreve na mensagem do donate.",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2350"
   ]
