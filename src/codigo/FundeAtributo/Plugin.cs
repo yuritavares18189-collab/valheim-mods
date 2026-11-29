@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace FundeAtributo
 {
-    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.21")]
+    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.22")]
     public class Plugin : BaseUnityPlugin
     {
         public static Plugin Inst;
@@ -42,7 +42,7 @@ namespace FundeAtributo
             CampoMelhoria = typeof(InventoryGui).GetField("m_craftUpgradeItem", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             Harmony harmonia = new Harmony("yuri.HerancaDeAtributos");
             harmonia.PatchAll(typeof(Plugin).Assembly);
-            Logger.LogInfo("Herança de Atributos 1.0.21");
+            Logger.LogInfo("Herança de Atributos 1.0.22");
         }
 
         int LerNumero(string chave, int padrao)
@@ -156,7 +156,7 @@ namespace FundeAtributo
             GUI.DrawTexture(caixa, Fundo());
             GUILayout.BeginArea(new Rect(caixa.x + 16f, caixa.y + 14f, largura, caixa.height - 28f));
             Linha("Herança de Atributos", titulo, largura);
-            Linha("Amuleto funde com pingente: vira um só e sobra um espaço na bolsa.", texto, largura);
+            Linha("Berloque com berloque, amuleto com pingente: viram um só e o que fica usa o poder de todos.", texto, largura);
             Linha("Cajado fundido solta o tiro de todos. Não chama o troll, para o fogo dele não te queimar.", texto, largura);
             Linha("Escudo: primeiro o que some, depois o que fica. O que fica guarda o aparar, a adrenalina de aparo e a defesa mais alta.", texto, largura);
             Linha("Com a janela aberta o personagem não anda, não olha e não bate.", texto, largura);
@@ -262,7 +262,7 @@ namespace FundeAtributo
             if (Familia(destino) == 2)
                 Avisar(jogador, "O escudo que ficou guarda o aparar, a adrenalina de aparo e a defesa mais alta.");
             else if (Familia(destino) == 4)
-                Avisar(jogador, "Amuleto e pingente viraram um só. Sobrou um espaço na bolsa.");
+                Avisar(jogador, "Virou um só. O que fica usa o poder de todos e sobrou um espaço na bolsa.");
             else if (Familia(destino) == 5)
                 Avisar(jogador, "A ferramenta que ficou abre, procura e ilumina no lugar das outras.");
             else if (extra.projeteis != null && extra.projeteis != "")
@@ -418,6 +418,7 @@ namespace FundeAtributo
             bonus.aparar = Maior(bonus.aparar, item.m_shared.m_timedBlockBonus);
             bonus.adrenalina = Maior(bonus.adrenalina, item.m_shared.m_perfectBlockAdrenaline);
             bonus.parada = Acrescentar(bonus.parada, NomeEfeito(item.m_shared.m_perfectBlockStatusEffect));
+            bonus.modificadores = SomarMod(bonus.modificadores, ModificadoresDoItem(item));
             if (EhCajado(item))
                 GuardarCajado(item, bonus);
             if (Familia(item) == 5 && item.m_shared.m_name != null)
@@ -462,6 +463,7 @@ namespace FundeAtributo
             junto.vigorCasa = MaisUtil(ja.vigorCasa, extra.vigorCasa);
             junto.projeteis = JuntarNomes(ja.projeteis, extra.projeteis);
             junto.funcoes = JuntarNomes(ja.funcoes, extra.funcoes);
+            junto.modificadores = SomarMod(ja.modificadores, extra.modificadores);
             return junto;
         }
 
@@ -555,7 +557,7 @@ namespace FundeAtributo
         {
             if (item.m_customData == null)
                 item.m_customData = new Dictionary<string, string>();
-            item.m_customData[Chave] = Num(bonus.fogo) + "|" + Num(bonus.gelo) + "|" + Num(bonus.raio) + "|" + Num(bonus.veneno) + "|" + Num(bonus.espirito) + "|" + Limpo(bonus.resistencias) + "|" + Limpo(bonus.equipar) + "|" + Limpo(bonus.ataque) + "|" + Num(bonus.bloqueio) + "|" + Num(bonus.defesa) + "|" + Num(bonus.aparar) + "|" + Limpo(bonus.parada) + "|" + Num(bonus.adrenalina) + "|" + Num(bonus.vigorCasa) + "|" + Limpo(bonus.projeteis) + "|" + Limpo(bonus.funcoes);
+            item.m_customData[Chave] = Num(bonus.fogo) + "|" + Num(bonus.gelo) + "|" + Num(bonus.raio) + "|" + Num(bonus.veneno) + "|" + Num(bonus.espirito) + "|" + Limpo(bonus.resistencias) + "|" + Limpo(bonus.equipar) + "|" + Limpo(bonus.ataque) + "|" + Num(bonus.bloqueio) + "|" + Num(bonus.defesa) + "|" + Num(bonus.aparar) + "|" + Limpo(bonus.parada) + "|" + Num(bonus.adrenalina) + "|" + Num(bonus.vigorCasa) + "|" + Limpo(bonus.projeteis) + "|" + Limpo(bonus.funcoes) + "|" + Limpo(bonus.modificadores);
         }
 
         static string Num(float valor)
@@ -605,7 +607,92 @@ namespace FundeAtributo
                 bonus.projeteis = partes[14];
                 bonus.funcoes = partes[15];
             }
+            if (partes.Length >= 17)
+                bonus.modificadores = partes[16];
             return bonus;
+        }
+
+        static string ModificadoresDoItem(ItemDrop.ItemData item)
+        {
+            float[] v = new float[12];
+            if (item == null || item.m_shared == null)
+                return "";
+            ItemDrop.ItemData.SharedData s = item.m_shared;
+            v[0] = s.m_movementModifier;
+            v[1] = 0f;
+            v[2] = s.m_heatResistanceModifier;
+            v[3] = s.m_jumpStaminaModifier;
+            v[4] = s.m_attackStaminaModifier;
+            v[5] = s.m_blockStaminaModifier;
+            v[6] = s.m_dodgeStaminaModifier;
+            v[7] = s.m_swimStaminaModifier;
+            v[8] = s.m_sneakStaminaModifier;
+            v[9] = s.m_runStaminaModifier;
+            v[10] = s.m_maxAdrenaline;
+            v[11] = s.m_eitrRegenModifier;
+            return TextoMod(v);
+        }
+
+        static string SomarMod(string a, string b)
+        {
+            float[] x = LerMod(a);
+            float[] y = LerMod(b);
+            for (int i = 0; i < x.Length; i++)
+                x[i] = x[i] + y[i];
+            return TextoMod(x);
+        }
+
+        static float[] LerMod(string texto)
+        {
+            float[] v = new float[12];
+            if (texto == null || texto == "")
+                return v;
+            string[] partes = texto.Split(',');
+            for (int i = 0; i < partes.Length && i < v.Length; i++)
+            {
+                float n;
+                if (float.TryParse(partes[i], NumberStyles.Float, CultureInfo.InvariantCulture, out n))
+                    v[i] = n;
+            }
+            return v;
+        }
+
+        static string TextoMod(float[] v)
+        {
+            bool tem = false;
+            for (int i = 0; i < v.Length; i++)
+            {
+                if (v[i] > 0.0001f || v[i] < -0.0001f)
+                    tem = true;
+            }
+            if (!tem)
+                return "";
+            string saida = Num(v[0]);
+            for (int i = 1; i < v.Length; i++)
+                saida = saida + "," + Num(v[i]);
+            return saida;
+        }
+
+        static void SomarModEquipado(Player jogador, float[] destino, int tamanho)
+        {
+            if (jogador == null || jogador.GetInventory() == null || destino == null)
+                return;
+            List<ItemDrop.ItemData> equipados = jogador.GetInventory().GetEquippedItems();
+            for (int i = 0; i < equipados.Count; i++)
+            {
+                float[] extra = LerMod(LerGravado(equipados[i]).modificadores);
+                int n = extra.Length;
+                if (n > tamanho)
+                    n = tamanho;
+                if (n > destino.Length)
+                    n = destino.Length;
+                for (int j = 0; j < n; j++)
+                {
+                    if (j == 1)
+                        continue;
+                    destino[j] = destino[j] + extra[j];
+                }
+            }
         }
 
         static float Numero(string texto)
@@ -656,6 +743,30 @@ namespace FundeAtributo
                     mana.AddStatusEffect(efeito, false, 1, 0f, 0);
                 if (!EfeitosLigados.Contains(quer[i]))
                     EfeitosLigados.Add(quer[i]);
+            }
+        }
+
+        [HarmonyPatch(typeof(Player), "UpdateModifiers")]
+        static class PoderDoBerloque
+        {
+            static void Postfix(Player __instance, float[] ___m_equipmentModifierValues)
+            {
+                if (Inst == null || !Inst.Ligado.Value || __instance != Player.m_localPlayer || ___m_equipmentModifierValues == null)
+                    return;
+                SomarModEquipado(__instance, ___m_equipmentModifierValues, 11);
+            }
+        }
+
+        [HarmonyPatch(typeof(Player), "GetEquipmentEitrRegenModifier")]
+        static class EitrDoBerloque
+        {
+            static void Postfix(Player __instance, ref float __result)
+            {
+                if (Inst == null || !Inst.Ligado.Value || __instance != Player.m_localPlayer)
+                    return;
+                float[] extra = new float[12];
+                SomarModEquipado(__instance, extra, 12);
+                __result += extra[11];
             }
         }
 
@@ -948,6 +1059,7 @@ namespace FundeAtributo
             public float vigorCasa;
             public string projeteis;
             public string funcoes;
+            public string modificadores;
 
             public bool Tem()
             {
@@ -968,6 +1080,8 @@ namespace FundeAtributo
                 if (projeteis != null && projeteis != "")
                     return true;
                 if (funcoes != null && funcoes != "")
+                    return true;
+                if (modificadores != null && modificadores != "")
                     return true;
                 return false;
             }
@@ -997,6 +1111,8 @@ namespace FundeAtributo
                     texto = Somar(texto, "tiros");
                 if (funcoes != null && funcoes != "")
                     texto = Somar(texto, "ferramenta");
+                if (modificadores != null && modificadores != "")
+                    texto = Somar(texto, "poder do berloque");
                 if (resistencias != null && resistencias != "")
                     texto = Somar(texto, NomeRes(resistencias));
                 if (equipar != null && equipar != "")
