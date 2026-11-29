@@ -32,7 +32,7 @@ Três lugares diferentes, de propósito.
 
 "Texto" quer dizer que a versão do site subiu, a frase do donate passou a 5 reais, e a DLL publicada é a da versão anterior.
 
-O Herança no yaml do gerenciador aponta para 1.0.16. A DLL da pasta de plugins e a DLL do cache 1.0.16 foram trocadas pela 1.0.22, para o gerenciador não voltar o arquivo antigo na próxima extração. O site fica na 1.0.22. O CraftFree está na pasta de plugins sem linha no `mods.yml`, pelo mesmo motivo. Fartura também: a pasta é `Yuri18189-Fartura` e não tem linha no yaml. A pasta antiga `Yuri18189-SeisComidas` saiu do jogo. A página SeisComidas continua no site.
+O Herança no yaml do gerenciador continua na 1.0.16. A DLL da pasta de plugins foi trocada pela 1.0.22. A pasta de cache 1.0.16 não estava no gerenciador, então não teve arquivo antigo para trocar lá. O site fica na 1.0.22. O CraftFree está na pasta de plugins sem linha no `mods.yml`, pelo mesmo motivo. Fartura também: a pasta é `Yuri18189-Fartura` e não tem linha no yaml. A pasta antiga `Yuri18189-SeisComidas` saiu do jogo. A página SeisComidas continua no site.
 
 A Rota do Baú tem duas pastas de plugin com o mesmo GUID: `Yuri18189-Baurapido` e `Yuri-RotaDoBau`. As duas estão com a DLL de 1.4.6. O BepInEx carrega um GUID uma vez. O pacote antigo `Baurapido-Baurapido` fica desligado.
 
