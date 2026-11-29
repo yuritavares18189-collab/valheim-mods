@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace FundeAtributo
 {
-    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.23")]
+    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.24")]
     public class Plugin : BaseUnityPlugin
     {
         public static Plugin Inst;
@@ -42,7 +42,7 @@ namespace FundeAtributo
             CampoMelhoria = typeof(InventoryGui).GetField("m_craftUpgradeItem", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             Harmony harmonia = new Harmony("yuri.HerancaDeAtributos");
             harmonia.PatchAll(typeof(Plugin).Assembly);
-            Logger.LogInfo("Herança de Atributos 1.0.23");
+            Logger.LogInfo("Herança de Atributos 1.0.24");
         }
 
         int LerNumero(string chave, int padrao)
@@ -157,7 +157,7 @@ namespace FundeAtributo
             GUILayout.BeginArea(new Rect(caixa.x + 16f, caixa.y + 14f, largura, caixa.height - 28f));
             Linha("Herança de Atributos", titulo, largura);
             Linha("Berloque com berloque: o que fica usa a habilidade de todos, não só o efeito. Dano, esquiva, magia, armadura, corrida, nado e regeneração.", texto, largura);
-            Linha("Cajado fundido solta o tiro de todos. Não chama o troll, para o fogo dele não te queimar.", texto, largura);
+            Linha("Cajado fundido solta um tiro de cada cajado. Não chama o troll e não repete a rajada, para o jogo não travar.", texto, largura);
             Linha("Escudo: primeiro o que some, depois o que fica. O que fica guarda o aparar, a adrenalina de aparo e a defesa mais alta.", texto, largura);
             Linha("Com a janela aberta o personagem não anda, não olha e não bate.", texto, largura);
             List<ItemDrop.ItemData> itens = Itens(Player.m_localPlayer);
@@ -1644,8 +1644,8 @@ namespace FundeAtributo
         static class RajadasDoCajado
         {
             static bool dentro;
+            static int quadroTiro;
             static MethodInfo rajada;
-            static MethodInfo area;
 
             static void Postfix(Attack __instance, Humanoid ___m_character, ItemDrop.ItemData ___m_weapon)
             {
@@ -1653,63 +1653,53 @@ namespace FundeAtributo
                     return;
                 if (___m_character != Player.m_localPlayer || ___m_weapon == null)
                     return;
+                if (Time.frameCount == quadroTiro)
+                    return;
                 Bonus bonus = LerGravado(___m_weapon);
                 if (bonus.projeteis == null || bonus.projeteis == "")
                     return;
                 if (rajada == null)
                     rajada = AccessTools.Method(typeof(Attack), "FireProjectileBurst");
-                if (area == null)
-                    area = AccessTools.Method(typeof(Attack), "DoAreaAttack");
+                if (rajada == null)
+                    return;
                 string atual = __instance.m_attackProjectile == null ? "" : __instance.m_attackProjectile.name;
                 string[] nomes = bonus.projeteis.Split(',');
                 GameObject original = __instance.m_attackProjectile;
                 float eitr = __instance.m_attackEitr;
                 float vigor = __instance.m_attackStamina;
+                int projeteis = __instance.m_projectiles;
+                int ondas = __instance.m_projectileBursts;
+                GameObject nasceAoBater = __instance.m_spawnOnHit;
+                float chanceNasce = __instance.m_spawnOnHitChance;
+                GameObject nasceAoDisparar = __instance.m_spawnOnTrigger;
+                bool apagaAnterior = __instance.m_destroyPreviousProjectile;
                 dentro = true;
+                quadroTiro = Time.frameCount;
+                int extras = 0;
                 try
                 {
-                    for (int i = 0; i < nomes.Length; i++)
+                    __instance.m_projectiles = 1;
+                    __instance.m_projectileBursts = 1;
+                    __instance.m_spawnOnHit = null;
+                    __instance.m_spawnOnHitChance = 0f;
+                    __instance.m_spawnOnTrigger = null;
+                    __instance.m_destroyPreviousProjectile = false;
+                    __instance.m_attackEitr = 0f;
+                    __instance.m_attackStamina = 0f;
+                    for (int i = 0; i < nomes.Length && extras < 6; i++)
                     {
                         string nome = nomes[i];
                         if (nome == null || nome == "")
                             continue;
                         Attack ataque;
                         GameObject tiro = TiroDoCajado(nome, out ataque);
-                        if (tiro != null)
-                        {
-                            if (tiro.name == atual)
-                                continue;
-                            __instance.m_attackProjectile = tiro;
-                            __instance.m_attackEitr = 0f;
-                            __instance.m_attackStamina = 0f;
-                            if (rajada != null)
-                                rajada.Invoke(__instance, null);
+                        if (tiro == null || ataque == __instance || InvocaCriatura(ataque))
                             continue;
-                        }
-                        if (ataque == null || ataque == __instance || InvocaCriatura(ataque))
+                        if (tiro.name == atual)
                             continue;
-                        FieldInfo campoPersonagem = AccessTools.Field(typeof(Attack), "m_character");
-                        FieldInfo campoArma = AccessTools.Field(typeof(Attack), "m_weapon");
-                        object pessoaAntes = campoPersonagem == null ? null : campoPersonagem.GetValue(ataque);
-                        object armaAntes = campoArma == null ? null : campoArma.GetValue(ataque);
-                        if (campoPersonagem != null)
-                            campoPersonagem.SetValue(ataque, ___m_character);
-                        if (campoArma != null)
-                            campoArma.SetValue(ataque, ___m_weapon);
-                        try
-                        {
-                            if (ataque.m_attackType == Attack.AttackType.Area && area != null)
-                                area.Invoke(ataque, null);
-                            else if (ataque.m_attackProjectile == null)
-                                ataque.OnAttackTrigger();
-                        }
-                        finally
-                        {
-                            if (campoPersonagem != null)
-                                campoPersonagem.SetValue(ataque, pessoaAntes);
-                            if (campoArma != null)
-                                campoArma.SetValue(ataque, armaAntes);
-                        }
+                        __instance.m_attackProjectile = tiro;
+                        rajada.Invoke(__instance, null);
+                        extras++;
                     }
                 }
                 finally
@@ -1717,6 +1707,12 @@ namespace FundeAtributo
                     __instance.m_attackProjectile = original;
                     __instance.m_attackEitr = eitr;
                     __instance.m_attackStamina = vigor;
+                    __instance.m_projectiles = projeteis;
+                    __instance.m_projectileBursts = ondas;
+                    __instance.m_spawnOnHit = nasceAoBater;
+                    __instance.m_spawnOnHitChance = chanceNasce;
+                    __instance.m_spawnOnTrigger = nasceAoDisparar;
+                    __instance.m_destroyPreviousProjectile = apagaAnterior;
                     dentro = false;
                 }
             }

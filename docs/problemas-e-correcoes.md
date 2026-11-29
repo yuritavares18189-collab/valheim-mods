@@ -46,6 +46,8 @@ A 1.0.22 deixa os berloques da lista fundirem um no outro. Coroa, brincos, pinge
 
 A 1.0.23 passa a habilidade junto, não só o efeito. Dano, esquiva, magia, armadura, corrida, nado e regeneração dos berloques da lista ficam na peça que sobra. A subida 1.0.23 no site fica em Valheim, Mods e Client-side, time Yuri18189.
 
+A 1.0.24 corta a rajada do cajado fundido. Cada cajado juntado solta um tiro, e o ataque completo do outro cajado não roda de novo. A rajada repetida travava o PC de quem usava. A subida 1.0.24 no site fica em Valheim, Mods e Client-side, time Yuri18189.
+
 A carta esperada depois de fundir os dois escudos de metal negro e passar o resultado para o de serpente: aparar 1,5, adrenalina 5, bloqueio pelo menos 104 e força 150, mais a resistência a perfuração que o de serpente já tem. Isso só aparece se a fusão for feita com a versão que já copia o dado.
 
 ## Rota do Baú
