@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace FundeAtributo
 {
-    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.26")]
+    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.27")]
     public class Plugin : BaseUnityPlugin
     {
         public static Plugin Inst;
@@ -42,8 +42,15 @@ namespace FundeAtributo
             Altura = Config.Bind("Geral", "Eixo Y", LerNumero("Altura", 700), new ConfigDescription("Altura da janela do F7.", new AcceptableValueRange<int>(360, 1400)));
             CampoMelhoria = typeof(InventoryGui).GetField("m_craftUpgradeItem", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             Harmony harmonia = new Harmony("yuri.HerancaDeAtributos");
-            harmonia.PatchAll(typeof(Plugin).Assembly);
-            Logger.LogInfo("Herança de Atributos 1.0.26");
+            try
+            {
+                harmonia.PatchAll(typeof(Plugin).Assembly);
+            }
+            catch (Exception falha)
+            {
+                Logger.LogError("A janela do F7 abre mesmo assim. Um remendo falhou: " + falha.Message);
+            }
+            Logger.LogInfo("Herança de Atributos 1.0.27");
         }
 
         int LerNumero(string chave, int padrao)
@@ -1934,11 +1941,11 @@ namespace FundeAtributo
         [HarmonyPatch(typeof(Projectile), "Setup")]
         static class MagiaSegura
         {
-            static void Postfix(Projectile __instance, Character attacker)
+            static void Postfix(Projectile __instance, Character owner)
             {
-                if (Inst == null || !Inst.Ligado.Value || __instance == null || attacker != Player.m_localPlayer)
+                if (Inst == null || !Inst.Ligado.Value || __instance == null || owner != Player.m_localPlayer)
                     return;
-                Humanoid humano = attacker as Humanoid;
+                Humanoid humano = owner as Humanoid;
                 if (humano == null)
                     return;
                 ItemDrop.ItemData arma = humano.GetCurrentWeapon();

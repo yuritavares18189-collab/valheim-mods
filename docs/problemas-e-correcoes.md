@@ -1,3 +1,5 @@
+A 1.0.27 faz o F7 abrir de novo. A 1.0.26 parava o mod inteiro porque um remendo da magia usava o nome errado do parâmetro.
+
 # Problemas, correções e o que funcionou
 
 Este arquivo junta o que quebrou, o que foi entendido errado, o que ficou resolvido e o que já estava certo e não foi mexido.
