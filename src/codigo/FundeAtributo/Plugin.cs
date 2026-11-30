@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace FundeAtributo
 {
-    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.27")]
+    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.28")]
     public class Plugin : BaseUnityPlugin
     {
         public static Plugin Inst;
@@ -50,7 +50,7 @@ namespace FundeAtributo
             {
                 Logger.LogError("A janela do F7 abre mesmo assim. Um remendo falhou: " + falha.Message);
             }
-            Logger.LogInfo("Herança de Atributos 1.0.27");
+            Logger.LogInfo("Herança de Atributos 1.0.28");
         }
 
         int LerNumero(string chave, int padrao)
@@ -152,53 +152,41 @@ namespace FundeAtributo
             GarantirEstilo();
             float caixaL = Largura.Value;
             float caixaA = Altura.Value;
-            if (caixaL < 360f)
-                caixaL = 360f;
-            if (caixaA < 360f)
-                caixaA = 360f;
-            float largura = caixaL - 32f;
-            float botoesAlt = 36f;
+            if (caixaL < 420f)
+                caixaL = 420f;
+            if (caixaA < 520f)
+                caixaA = 520f;
             Rect caixa = new Rect(20f, 20f, caixaL, caixaA);
             GUI.DrawTexture(caixa, Fundo());
-            float yb = caixa.y + caixa.height - 14f - botoesAlt;
-            float bw = (largura - 16f) / 3f;
-            if (GUI.Button(new Rect(caixa.x + 16f, yb, bw, botoesAlt), "Fundir"))
-                Fundir(Player.m_localPlayer);
-            if (GUI.Button(new Rect(caixa.x + 24f + bw, yb, bw, botoesAlt), "Limpar"))
-            {
-                origem = null;
-                destino = null;
-            }
-            if (GUI.Button(new Rect(caixa.x + 32f + bw * 2f, yb, bw, botoesAlt), "Fechar"))
-                Aberto = false;
-            float areaH = yb - (caixa.y + 14f) - 8f;
-            if (areaH < 120f)
-                areaH = 120f;
-            GUILayout.BeginArea(new Rect(caixa.x + 16f, caixa.y + 14f, largura, areaH));
-            Linha("Herança de Atributos", titulo, largura);
-            Linha("Berloque com berloque: o que fica usa a habilidade de todos, não só o efeito. Dano, esquiva, magia, armadura, corrida, nado e regeneração.", texto, largura);
-            Linha("Cajado fundido solta a magia de cada cajado. A magia não te acerta, não se multiplica sem fim e não chama o troll.", texto, largura);
-            Linha("Escudo: primeiro o que some, depois o que fica. O que fica guarda o aparar, a adrenalina de aparo e a defesa mais alta.", texto, largura);
-            Linha("Com a janela aberta o personagem não anda, não olha e não bate.", texto, largura);
-            float ajuda = 0f;
-            ajuda += titulo.CalcHeight(new GUIContent("Herança de Atributos"), largura);
-            ajuda += texto.CalcHeight(new GUIContent("Berloque com berloque: o que fica usa a habilidade de todos, não só o efeito. Dano, esquiva, magia, armadura, corrida, nado e regeneração."), largura);
-            ajuda += texto.CalcHeight(new GUIContent("Cajado fundido solta a magia de cada cajado. A magia não te acerta, não se multiplica sem fim e não chama o troll."), largura);
-            ajuda += texto.CalcHeight(new GUIContent("Escudo: primeiro o que some, depois o que fica. O que fica guarda o aparar, a adrenalina de aparo e a defesa mais alta."), largura);
-            ajuda += texto.CalcHeight(new GUIContent("Com a janela aberta o personagem não anda, não olha e não bate."), largura);
-            float resto = areaH - ajuda - 12f;
-            if (resto < 120f)
-                resto = 120f;
-            float resumoCaixa = 110f;
-            if (resto - resumoCaixa < 80f)
-                resumoCaixa = resto - 80f;
-            if (resumoCaixa < 64f)
-                resumoCaixa = 64f;
-            float lista = resto - resumoCaixa;
-            if (lista < 70f)
-                lista = 70f;
+            GUI.BeginGroup(caixa);
+            float x = 12f;
+            float w = caixaL - 24f;
+            float y = 10f;
+            GUI.Label(new Rect(x, y, w, 28f), "Herança de Atributos", titulo);
+            y += 30f;
+            string ajuda = "Berloque passa a habilidade. Cajado solta a magia sem te acertar. Escudo guarda o aparar. Com a janela aberta o personagem não anda.";
+            float ajudaAlt = texto.CalcHeight(new GUIContent(ajuda), w);
+            if (ajudaAlt < 36f)
+                ajudaAlt = 36f;
+            if (ajudaAlt > 78f)
+                ajudaAlt = 78f;
+            GUI.Label(new Rect(x, y, w, ajudaAlt), ajuda, texto);
+            y += ajudaAlt + 8f;
+            float botoesAlt = 34f;
+            float resumoAlt = 72f;
+            float yBotoes = caixaA - 12f - botoesAlt;
+            float yResumo = yBotoes - 8f - resumoAlt;
+            float listaAlt = yResumo - 8f - y;
+            if (listaAlt < 90f)
+                listaAlt = 90f;
             List<ItemDrop.ItemData> itens = Itens(Player.m_localPlayer);
-            rolagem = GUILayout.BeginScrollView(rolagem, GUILayout.Height(lista));
+            float linha = 28f;
+            float conteudoAlt = itens.Count * linha;
+            if (conteudoAlt < listaAlt)
+                conteudoAlt = listaAlt;
+            Rect vista = new Rect(x, y, w, listaAlt);
+            Rect conteudo = new Rect(0f, 0f, w - 18f, conteudoAlt);
+            rolagem = GUI.BeginScrollView(vista, rolagem, conteudo);
             for (int i = 0; i < itens.Count; i++)
             {
                 ItemDrop.ItemData item = itens[i];
@@ -207,14 +195,28 @@ namespace FundeAtributo
                     marca = "  [doa]";
                 else if (item == destino)
                     marca = "  [recebe]";
-                if (GUILayout.Button(Nome(item) + marca))
+                if (GUI.Button(new Rect(0f, i * linha, w - 18f, linha - 2f), Nome(item) + marca))
                     Escolher(item);
             }
-            GUILayout.EndScrollView();
-            rolagemTexto = GUILayout.BeginScrollView(rolagemTexto, GUILayout.Height(resumoCaixa));
-            Linha(Resumo(), texto, largura - 24f);
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
+            GUI.EndScrollView();
+            string resumo = Resumo();
+            float resumoTexto = texto.CalcHeight(new GUIContent(resumo), w - 18f);
+            if (resumoTexto < resumoAlt)
+                resumoTexto = resumoAlt;
+            rolagemTexto = GUI.BeginScrollView(new Rect(x, yResumo, w, resumoAlt), rolagemTexto, new Rect(0f, 0f, w - 18f, resumoTexto));
+            GUI.Label(new Rect(0f, 0f, w - 18f, resumoTexto), resumo, texto);
+            GUI.EndScrollView();
+            float bw = (w - 16f) / 3f;
+            if (GUI.Button(new Rect(x, yBotoes, bw, botoesAlt), "Fundir"))
+                Fundir(Player.m_localPlayer);
+            if (GUI.Button(new Rect(x + bw + 8f, yBotoes, bw, botoesAlt), "Limpar"))
+            {
+                origem = null;
+                destino = null;
+            }
+            if (GUI.Button(new Rect(x + (bw + 8f) * 2f, yBotoes, bw, botoesAlt), "Fechar"))
+                Aberto = false;
+            GUI.EndGroup();
         }
 
         void Escolher(ItemDrop.ItemData item)

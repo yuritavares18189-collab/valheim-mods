@@ -12,7 +12,7 @@ Três lugares diferentes, de propósito.
 
 | Mod no jogo | GUID | Fonte local | Versão no fonte | No site agora |
 | --- | --- | --- | --- | --- |
-| Herança de Atributos | yuri.HerancaDeAtributos | FundeAtributo | 1.0.27 | 1.0.27 |
+| Herança de Atributos | yuri.HerancaDeAtributos | FundeAtributo | 1.0.28 | 1.0.28 |
 | Rota do Baú (pacote Baurapido) | yuri.RotaDoBau | RotaDoBau | 1.4.6 | 1.4.7, texto |
 | CraftFree | yuri.CraftFree | CraftFree | 1.0.0 | 1.0.0 |
 | Fartura | yuri.Fartura | Fartura | 1.0.1 | 1.0.1 |

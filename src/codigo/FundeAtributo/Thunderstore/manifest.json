@@ -1,8 +1,8 @@
 {
   "name": "HerancaDeAtributos",
-  "version_number": "1.0.27",
+  "version_number": "1.0.28",
   "website_url": "https://ko-fi.com/yuritavares60974",
-  "description": "O F7 abre de novo. A janela deixa o botao Fundir visivel. So no seu jogo. A cada 5 reais no Ko-fi, a sua ideia entra. Escreve na mensagem do donate.",
+  "description": "A janela do F7 mostra a lista uma vez e o botao Fundir fica embaixo. So no seu jogo. A cada 5 reais no Ko-fi, a sua ideia entra. Escreve na mensagem do donate.",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2350"
   ]
