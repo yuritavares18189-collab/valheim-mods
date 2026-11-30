@@ -1,8 +1,8 @@
 {
   "name": "HerancaDeAtributos",
-  "version_number": "1.0.24",
+  "version_number": "1.0.25",
   "website_url": "https://ko-fi.com/yuritavares60974",
-  "description": "Cajado fundido solta um tiro de cada um e nao trava o jogo. So no seu jogo. A cada 5 reais no Ko-fi, a sua ideia entra. Escreve na mensagem do donate.",
+  "description": "Cajado fundido solta a magia de cada um, sem acertar voce e sem magia infinita. So no seu jogo. A cada 5 reais no Ko-fi, a sua ideia entra. Escreve na mensagem do donate.",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2350"
   ]

@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace FundeAtributo
 {
-    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.24")]
+    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.25")]
     public class Plugin : BaseUnityPlugin
     {
         public static Plugin Inst;
@@ -42,7 +42,7 @@ namespace FundeAtributo
             CampoMelhoria = typeof(InventoryGui).GetField("m_craftUpgradeItem", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             Harmony harmonia = new Harmony("yuri.HerancaDeAtributos");
             harmonia.PatchAll(typeof(Plugin).Assembly);
-            Logger.LogInfo("Herança de Atributos 1.0.24");
+            Logger.LogInfo("Herança de Atributos 1.0.25");
         }
 
         int LerNumero(string chave, int padrao)
@@ -157,7 +157,7 @@ namespace FundeAtributo
             GUILayout.BeginArea(new Rect(caixa.x + 16f, caixa.y + 14f, largura, caixa.height - 28f));
             Linha("Herança de Atributos", titulo, largura);
             Linha("Berloque com berloque: o que fica usa a habilidade de todos, não só o efeito. Dano, esquiva, magia, armadura, corrida, nado e regeneração.", texto, largura);
-            Linha("Cajado fundido solta um tiro de cada cajado. Não chama o troll e não repete a rajada, para o jogo não travar.", texto, largura);
+            Linha("Cajado fundido solta a magia de cada cajado. A magia não te acerta, não se multiplica sem fim e não chama o troll.", texto, largura);
             Linha("Escudo: primeiro o que some, depois o que fica. O que fica guarda o aparar, a adrenalina de aparo e a defesa mais alta.", texto, largura);
             Linha("Com a janela aberta o personagem não anda, não olha e não bate.", texto, largura);
             List<ItemDrop.ItemData> itens = Itens(Player.m_localPlayer);
@@ -266,7 +266,7 @@ namespace FundeAtributo
             else if (Familia(destino) == 5)
                 Avisar(jogador, "A ferramenta que ficou abre, procura e ilumina no lugar das outras.");
             else if (extra.projeteis != null && extra.projeteis != "")
-                Avisar(jogador, "O cajado que ficou solta o tiro de todos os cajados.");
+                Avisar(jogador, "O cajado que ficou solta a magia de todos. Ela não te acerta e não se multiplica.");
             else
                 Avisar(jogador, "Atributo passado pra " + Nome(destino) + ".");
             origem = null;
@@ -1644,8 +1644,7 @@ namespace FundeAtributo
         static class RajadasDoCajado
         {
             static bool dentro;
-            static int quadroTiro;
-            static MethodInfo rajada;
+            static float proximo;
 
             static void Postfix(Attack __instance, Humanoid ___m_character, ItemDrop.ItemData ___m_weapon)
             {
@@ -1653,68 +1652,187 @@ namespace FundeAtributo
                     return;
                 if (___m_character != Player.m_localPlayer || ___m_weapon == null)
                     return;
-                if (Time.frameCount == quadroTiro)
+                if (Time.time < proximo)
                     return;
                 Bonus bonus = LerGravado(___m_weapon);
                 if (bonus.projeteis == null || bonus.projeteis == "")
                     return;
-                if (rajada == null)
-                    rajada = AccessTools.Method(typeof(Attack), "FireProjectileBurst");
-                if (rajada == null)
-                    return;
                 string atual = __instance.m_attackProjectile == null ? "" : __instance.m_attackProjectile.name;
                 string[] nomes = bonus.projeteis.Split(',');
-                GameObject original = __instance.m_attackProjectile;
-                float eitr = __instance.m_attackEitr;
-                float vigor = __instance.m_attackStamina;
-                int projeteis = __instance.m_projectiles;
-                int ondas = __instance.m_projectileBursts;
-                GameObject nasceAoBater = __instance.m_spawnOnHit;
-                float chanceNasce = __instance.m_spawnOnHitChance;
-                GameObject nasceAoDisparar = __instance.m_spawnOnTrigger;
-                bool apagaAnterior = __instance.m_destroyPreviousProjectile;
                 dentro = true;
-                quadroTiro = Time.frameCount;
+                proximo = Time.time + 0.6f;
                 int extras = 0;
                 try
                 {
-                    __instance.m_projectiles = 1;
-                    __instance.m_projectileBursts = 1;
-                    __instance.m_spawnOnHit = null;
-                    __instance.m_spawnOnHitChance = 0f;
-                    __instance.m_spawnOnTrigger = null;
-                    __instance.m_destroyPreviousProjectile = false;
-                    __instance.m_attackEitr = 0f;
-                    __instance.m_attackStamina = 0f;
-                    for (int i = 0; i < nomes.Length && extras < 6; i++)
+                    for (int i = 0; i < nomes.Length && extras < 5; i++)
                     {
                         string nome = nomes[i];
                         if (nome == null || nome == "")
                             continue;
                         Attack ataque;
-                        GameObject tiro = TiroDoCajado(nome, out ataque);
+                        ItemDrop.ItemData arma;
+                        GameObject tiro = TiroDoCajado(nome, out ataque, out arma);
                         if (tiro == null || ataque == __instance || InvocaCriatura(ataque))
                             continue;
                         if (tiro.name == atual)
                             continue;
-                        __instance.m_attackProjectile = tiro;
-                        rajada.Invoke(__instance, null);
-                        extras++;
+                        if (SoltarMagia(___m_character, ___m_weapon, arma, tiro, ataque))
+                            extras++;
                     }
                 }
                 finally
                 {
-                    __instance.m_attackProjectile = original;
-                    __instance.m_attackEitr = eitr;
-                    __instance.m_attackStamina = vigor;
-                    __instance.m_projectiles = projeteis;
-                    __instance.m_projectileBursts = ondas;
-                    __instance.m_spawnOnHit = nasceAoBater;
-                    __instance.m_spawnOnHitChance = chanceNasce;
-                    __instance.m_spawnOnTrigger = nasceAoDisparar;
-                    __instance.m_destroyPreviousProjectile = apagaAnterior;
                     dentro = false;
                 }
+            }
+
+            static bool SoltarMagia(Humanoid quem, ItemDrop.ItemData armaNaMao, ItemDrop.ItemData armaDoCajado, GameObject tiro, Attack ataque)
+            {
+                GameObject solto = null;
+                try
+                {
+                    bool escudo = tiro.name != null && tiro.name.ToLowerInvariant().Contains("shield");
+                    Vector3 dir = quem.transform.forward;
+                    if (dir.sqrMagnitude < 0.01f)
+                        dir = Vector3.forward;
+                    dir.Normalize();
+                    float frente = escudo ? 0.8f : 3.5f;
+                    Vector3 origem = quem.transform.position + Vector3.up * 1.5f + dir * frente;
+                    int quantidade = 1;
+                    if (!escudo && ataque != null && ataque.m_projectiles > 1)
+                    {
+                        quantidade = ataque.m_projectiles;
+                        if (quantidade > 4)
+                            quantidade = 4;
+                    }
+                    float vel = 12f;
+                    if (ataque != null)
+                        vel = ataque.m_projectileVel;
+                    if (escudo || vel < 0f)
+                        vel = 0f;
+                    else if (vel < 1f)
+                        vel = 12f;
+                    float ruido = 10f;
+                    if (ataque != null && ataque.m_attackHitNoise > 0f)
+                        ruido = ataque.m_attackHitNoise;
+                    ItemDrop.ItemData fonte = armaDoCajado != null ? armaDoCajado : armaNaMao;
+                    bool ok = false;
+                    for (int n = 0; n < quantidade; n++)
+                    {
+                        float giro = 0f;
+                        if (quantidade > 1)
+                            giro = (n - (quantidade - 1) * 0.5f) * 7f;
+                        Vector3 rumo = Quaternion.AngleAxis(giro, Vector3.up) * dir;
+                        GameObject go = UnityEngine.Object.Instantiate(tiro, origem, Quaternion.LookRotation(rumo));
+                        solto = go;
+                        if (go.GetComponent<Character>() != null)
+                        {
+                            UnityEngine.Object.Destroy(go);
+                            solto = null;
+                            continue;
+                        }
+                        ImpedirCadeia(go, escudo);
+                        IProjectile projetil = go.GetComponent<IProjectile>();
+                        if (projetil == null)
+                        {
+                            UnityEngine.Object.Destroy(go);
+                            solto = null;
+                            continue;
+                        }
+                        projetil.Setup(quem, rumo * vel, ruido, GolpeDaMagia(quem, fonte, armaNaMao), armaNaMao, null);
+                        ImpedirCadeia(go, escudo);
+                        solto = null;
+                        ok = true;
+                    }
+                    return ok;
+                }
+                catch (Exception)
+                {
+                    if (solto != null)
+                        UnityEngine.Object.Destroy(solto);
+                    if (Inst != null)
+                        Inst.Logger.LogWarning("Herança bloqueou uma magia do cajado para o jogo não travar.");
+                    return false;
+                }
+            }
+
+            static HitData GolpeDaMagia(Humanoid quem, ItemDrop.ItemData fonte, ItemDrop.ItemData armaNaMao)
+            {
+                HitData golpe = new HitData();
+                if (fonte != null && fonte.m_shared != null)
+                {
+                    golpe.m_damage.Add(fonte.GetDamage(), 1);
+                    golpe.m_pushForce = fonte.m_shared.m_attackForce;
+                    golpe.m_skill = fonte.m_shared.m_skillType;
+                    golpe.m_blockable = fonte.m_shared.m_blockable;
+                    golpe.m_dodgeable = fonte.m_shared.m_dodgeable;
+                    int qualidade = fonte.m_quality;
+                    if (armaNaMao != null && armaNaMao.m_quality > qualidade)
+                        qualidade = armaNaMao.m_quality;
+                    golpe.m_itemLevel = (short)qualidade;
+                    golpe.m_skillLevel = quem.GetSkillLevel(fonte.m_shared.m_skillType);
+                }
+                golpe.SetAttacker(quem);
+                golpe.m_hitType = HitData.HitType.PlayerHit;
+                return golpe;
+            }
+
+            static void ImpedirCadeia(GameObject go, bool escudo)
+            {
+                if (go == null)
+                    return;
+                Projectile proj = go.GetComponent<Projectile>();
+                if (proj != null)
+                {
+                    proj.m_hitOwner = false;
+                    proj.m_doOwnerRaytest = false;
+                    if (proj.m_spawnCount > 4)
+                        proj.m_spawnCount = 4;
+                    if (proj.m_randomSpawnOnHitCount > 4)
+                        proj.m_randomSpawnOnHitCount = 4;
+                    if (escudo)
+                    {
+                        if (proj.m_ttl <= 0f || proj.m_ttl > 30f)
+                            proj.m_ttl = 20f;
+                    }
+                    else if (proj.m_ttl <= 0f || proj.m_ttl > 10f)
+                    {
+                        proj.m_ttl = 6f;
+                    }
+                    if (NasceEmCadeia(proj.m_spawnOnHit))
+                    {
+                        proj.m_spawnOnHit = null;
+                        proj.m_spawnOnHitChance = 0f;
+                        proj.m_spawnCount = 0;
+                    }
+                }
+                DropProjectileOverDistance chuva = go.GetComponent<DropProjectileOverDistance>();
+                if (chuva != null && chuva.m_distancePerProjectile <= 0f)
+                    chuva.enabled = false;
+                Aoe area = go.GetComponent<Aoe>();
+                if (area != null)
+                {
+                    area.m_hitOwner = false;
+                    area.m_damageSelf = 0f;
+                }
+            }
+
+            static bool NasceEmCadeia(GameObject prefab)
+            {
+                if (prefab == null)
+                    return false;
+                if (prefab.GetComponent<Character>() != null)
+                    return true;
+                Projectile filho = prefab.GetComponent<Projectile>();
+                if (filho == null)
+                    return false;
+                if (filho.m_spawnOnHit != null)
+                    return true;
+                if (filho.m_spawnCount > 4)
+                    return true;
+                if (filho.m_randomSpawnOnHitCount > 4)
+                    return true;
+                return false;
             }
 
             static bool InvocaCriatura(Attack ataque)
@@ -1735,9 +1853,10 @@ namespace FundeAtributo
                 return prefab.GetComponent<Character>() != null;
             }
 
-            static GameObject TiroDoCajado(string nome, out Attack ataque)
+            static GameObject TiroDoCajado(string nome, out Attack ataque, out ItemDrop.ItemData arma)
             {
                 ataque = null;
+                arma = null;
                 if (nome.StartsWith("p:"))
                     nome = nome.Substring(2);
                 if (nome.StartsWith("c:"))
@@ -1753,7 +1872,8 @@ namespace FundeAtributo
                     ItemDrop drop = prefab.GetComponent<ItemDrop>();
                     if (drop == null || drop.m_itemData == null || drop.m_itemData.m_shared == null)
                         return null;
-                    ataque = drop.m_itemData.m_shared.m_attack;
+                    arma = drop.m_itemData;
+                    ataque = arma.m_shared.m_attack;
                     if (ataque == null)
                         return null;
                     return ataque.m_attackProjectile;
@@ -1764,6 +1884,132 @@ namespace FundeAtributo
             }
         }
 
+        [HarmonyPatch(typeof(Projectile), "Setup")]
+        static class MagiaSegura
+        {
+            static void Postfix(Projectile __instance, Character attacker)
+            {
+                if (Inst == null || !Inst.Ligado.Value || __instance == null || attacker != Player.m_localPlayer)
+                    return;
+                Humanoid humano = attacker as Humanoid;
+                if (humano == null)
+                    return;
+                ItemDrop.ItemData arma = humano.GetCurrentWeapon();
+                if (arma == null)
+                    return;
+                Bonus bonus = LerGravado(arma);
+                if (bonus.projeteis == null || bonus.projeteis == "")
+                    return;
+                bool escudo = __instance.name != null && __instance.name.ToLowerInvariant().Contains("shield");
+                RajadasDoCajado_Impedir(__instance.gameObject, escudo);
+            }
+
+            static void RajadasDoCajado_Impedir(GameObject go, bool escudo)
+            {
+                Projectile proj = go.GetComponent<Projectile>();
+                if (proj == null)
+                    return;
+                proj.m_hitOwner = false;
+                proj.m_doOwnerRaytest = false;
+                if (proj.m_spawnCount > 4)
+                    proj.m_spawnCount = 4;
+                if (proj.m_randomSpawnOnHitCount > 4)
+                    proj.m_randomSpawnOnHitCount = 4;
+                if (!escudo && (proj.m_ttl <= 0f || proj.m_ttl > 10f))
+                    proj.m_ttl = 6f;
+                if (proj.m_spawnOnHit != null && proj.m_spawnOnHit.GetComponent<Character>() != null)
+                {
+                    proj.m_spawnOnHit = null;
+                    proj.m_spawnOnHitChance = 0f;
+                    proj.m_spawnCount = 0;
+                }
+                else if (proj.m_spawnOnHit != null)
+                {
+                    Projectile filho = proj.m_spawnOnHit.GetComponent<Projectile>();
+                    if (filho != null && (filho.m_spawnOnHit != null || filho.m_spawnCount > 4))
+                    {
+                        proj.m_spawnOnHit = null;
+                        proj.m_spawnOnHitChance = 0f;
+                        proj.m_spawnCount = 0;
+                    }
+                }
+            }
+        }
+
+        [HarmonyPatch(typeof(Attack), "FireProjectileBurst")]
+        static class RajadaLimitada
+        {
+            static int guardado = -1;
+
+            static void Prefix(Attack __instance, Humanoid ___m_character, ItemDrop.ItemData ___m_weapon)
+            {
+                guardado = -1;
+                if (__instance == null || Inst == null || !Inst.Ligado.Value)
+                    return;
+                if (___m_character != Player.m_localPlayer || ___m_weapon == null)
+                    return;
+                Bonus bonus = LerGravado(___m_weapon);
+                if (bonus.projeteis == null || bonus.projeteis == "")
+                    return;
+                if (__instance.m_projectiles > 4)
+                {
+                    guardado = __instance.m_projectiles;
+                    __instance.m_projectiles = 4;
+                }
+                else if (__instance.m_projectiles < 1)
+                {
+                    guardado = __instance.m_projectiles;
+                    __instance.m_projectiles = 1;
+                }
+            }
+
+            static void Postfix(Attack __instance)
+            {
+                if (guardado >= 0 && __instance != null)
+                    __instance.m_projectiles = guardado;
+                guardado = -1;
+            }
+        }
+
+        [HarmonyPatch(typeof(Aoe), "Setup")]
+        static class AreaSegura
+        {
+            static void Prefix(Aoe __instance, Character owner)
+            {
+                if (__instance == null || owner != Player.m_localPlayer || Inst == null || !Inst.Ligado.Value)
+                    return;
+                ItemDrop.ItemData arma = Player.m_localPlayer.GetCurrentWeapon();
+                if (arma == null)
+                    return;
+                Bonus bonus = LerGravado(arma);
+                if (bonus.projeteis == null || bonus.projeteis == "")
+                    return;
+                __instance.m_hitOwner = false;
+                __instance.m_damageSelf = 0f;
+            }
+        }
+
+        [HarmonyPatch(typeof(Aoe), "ShouldHit")]
+        static class AreaNaoAcertaDono
+        {
+            static void Postfix(Collider collider, ref bool __result, Character ___m_owner)
+            {
+                if (!__result || collider == null || ___m_owner != Player.m_localPlayer || Player.m_localPlayer == null)
+                    return;
+                if (Inst == null || !Inst.Ligado.Value)
+                    return;
+                Character alvo = collider.GetComponentInParent<Character>();
+                if (alvo != Player.m_localPlayer)
+                    return;
+                ItemDrop.ItemData arma = Player.m_localPlayer.GetCurrentWeapon();
+                if (arma == null)
+                    return;
+                Bonus bonus = LerGravado(arma);
+                if (bonus.projeteis == null || bonus.projeteis == "")
+                    return;
+                __result = false;
+            }
+        }
         [HarmonyPatch(typeof(Inventory), "HaveItem", new System.Type[] { typeof(string), typeof(bool) })]
         static class ChaveHerdada
         {

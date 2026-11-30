@@ -4,7 +4,7 @@ Amuleto funde com pingente. Os dois viram um só e sobra um espaço na bolsa. O 
 
 Berloque com berloque funde e vira um só. O que fica usa a habilidade de todos, não só o efeito: dano, esquiva, magia, armadura, corrida, nado e regeneração. Coroa, brincos, pingente, manto, coração e o resto da lista.
 
-Cajado com cajado solta um tiro de cada um. Nao repete a rajada, para o jogo nao travar, e nao chama o troll. Ossinho, wisp e as chaves de boss fundem numa ferramenta.
+Cajado com cajado solta a magia de cada um. A magia nao acerta quem usa, nao se multiplica sem fim e nao chama o troll. Ossinho, wisp e as chaves de boss fundem numa ferramenta.
 
 Nada disso vem pronto. Você escolhe as duas peças no F7.
 
