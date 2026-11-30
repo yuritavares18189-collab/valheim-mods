@@ -1,0 +1,9 @@
+{
+  "name": "TudoLiberado",
+  "version_number": "1.0.0",
+  "website_url": "https://ko-fi.com/yuritavares60974",
+  "description": "Libera de uma vez a receita, a peca de construcao e a estacao. Sem precisar ter achado antes. So no seu jogo. A cada 5 reais no Ko-fi, a sua ideia entra. Escreve na mensagem do donate.",
+  "dependencies": [
+    "denikson-BepInExPack_Valheim-5.4.2350"
+  ]
+}
