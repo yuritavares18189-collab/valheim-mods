@@ -1,8 +1,8 @@
 {
   "name": "HerancaDeAtributos",
-  "version_number": "1.0.28",
+  "version_number": "1.0.29",
   "website_url": "https://ko-fi.com/yuritavares60974",
-  "description": "A janela do F7 mostra a lista uma vez e o botao Fundir fica embaixo. So no seu jogo. A cada 5 reais no Ko-fi, a sua ideia entra. Escreve na mensagem do donate.",
+  "description": "A peca que some deixa de 15 a 20 por cento do ataque, da defesa e da facada, alem do que ja passava. So no seu jogo. A cada 5 reais no Ko-fi, a sua ideia entra. Escreve na mensagem do donate.",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2350"
   ]

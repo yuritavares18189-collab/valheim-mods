@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace FundeAtributo
 {
-    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.28")]
+    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.29")]
     public class Plugin : BaseUnityPlugin
     {
         public static Plugin Inst;
@@ -50,7 +50,7 @@ namespace FundeAtributo
             {
                 Logger.LogError("A janela do F7 abre mesmo assim. Um remendo falhou: " + falha.Message);
             }
-            Logger.LogInfo("Herança de Atributos 1.0.28");
+            Logger.LogInfo("Herança de Atributos 1.0.29");
         }
 
         int LerNumero(string chave, int padrao)
@@ -164,7 +164,7 @@ namespace FundeAtributo
             float y = 10f;
             GUI.Label(new Rect(x, y, w, 28f), "Herança de Atributos", titulo);
             y += 30f;
-            string ajuda = "Berloque passa a habilidade. Cajado solta a magia sem te acertar. Escudo guarda o aparar. Com a janela aberta o personagem não anda.";
+            string ajuda = "Berloque passa a habilidade. Cajado solta a magia sem te acertar. Escudo guarda o aparar. A peça que some também deixa de 15 a 20% dos números. Com a janela aberta o personagem não anda.";
             float ajudaAlt = texto.CalcHeight(new GUIContent(ajuda), w);
             if (ajudaAlt < 36f)
                 ajudaAlt = 36f;
@@ -272,15 +272,18 @@ namespace FundeAtributo
                 destino = troca;
             }
             Bonus extra = LerDoItem(origem);
-            if (!extra.Tem() && Familia(origem) != 4)
+            if (!extra.Tem() && Familia(origem) != 4 && !TemNumero(origem))
             {
                 Avisar(jogador, "Essa peça não tem atributo pra passar.");
                 return;
             }
             Bonus ja = LerGravado(destino);
+            string fatiaAntiga = ja.fatia;
             if (Familia(destino) == 2)
                 ja = Juntar(ja, LerDoItem(destino));
             Bonus junto = Juntar(ja, extra);
+            int sorteio = UnityEngine.Random.Range(15, 21);
+            junto.fatia = SomarFatia(fatiaAntiga, FatiaNova(origem, sorteio * 0.01f));
             if (origem.m_equipped)
                 jogador.UnequipItem(origem, false);
             if (!jogador.GetInventory().RemoveOneItem(origem))
@@ -289,16 +292,18 @@ namespace FundeAtributo
                 return;
             }
             Gravar(destino, junto);
+            string aviso;
             if (Familia(destino) == 2)
-                Avisar(jogador, "O escudo que ficou guarda o aparar, a adrenalina de aparo e a defesa mais alta.");
+                aviso = "O escudo que ficou guarda o aparar, a adrenalina de aparo e a defesa mais alta.";
             else if (Familia(destino) == 4)
-                Avisar(jogador, "Virou um só. O que fica usa a habilidade de todos e sobrou um espaço na bolsa.");
+                aviso = "Virou um só. O que fica usa a habilidade de todos e sobrou um espaço na bolsa.";
             else if (Familia(destino) == 5)
-                Avisar(jogador, "A ferramenta que ficou abre, procura e ilumina no lugar das outras.");
+                aviso = "A ferramenta que ficou abre, procura e ilumina no lugar das outras.";
             else if (extra.projeteis != null && extra.projeteis != "")
-                Avisar(jogador, "O cajado que ficou solta a magia de todos. Ela não te acerta e não se multiplica.");
+                aviso = "O cajado que ficou solta a magia de todos. Ela não te acerta e não se multiplica.";
             else
-                Avisar(jogador, "Atributo passado pra " + Nome(destino) + ".");
+                aviso = "Atributo passado pra " + Nome(destino) + ".";
+            Avisar(jogador, aviso + " Também foi " + sorteio.ToString() + "% dos números.");
             origem = null;
             destino = null;
             ManterEfeitos(jogador);
@@ -423,7 +428,20 @@ namespace FundeAtributo
         static Bonus LerDoItem(ItemDrop.ItemData item)
         {
             Bonus bonus = LerGravado(item);
-            HitData.DamageTypes dano = item.GetDamage();
+            medindo = true;
+            HitData.DamageTypes dano;
+            float bloqueioItem;
+            float defesaItem;
+            try
+            {
+                dano = item.GetDamage();
+                bloqueioItem = item.GetBaseBlockPower();
+                defesaItem = item.GetDeflectionForce();
+            }
+            finally
+            {
+                medindo = false;
+            }
             bonus.fogo = Maior(bonus.fogo, dano.m_fire);
             bonus.gelo = Maior(bonus.gelo, dano.m_frost);
             bonus.raio = Maior(bonus.raio, dano.m_lightning);
@@ -443,8 +461,8 @@ namespace FundeAtributo
             if (item.m_shared.m_homeItemsStaminaModifier < 0f)
                 bonus.vigorCasa = MaisUtil(bonus.vigorCasa, item.m_shared.m_homeItemsStaminaModifier);
             bonus.ataque = Acrescentar(bonus.ataque, NomeEfeito(item.m_shared.m_attackStatusEffect));
-            bonus.bloqueio = Maior(bonus.bloqueio, item.GetBaseBlockPower());
-            bonus.defesa = Maior(bonus.defesa, item.GetDeflectionForce());
+            bonus.bloqueio = Maior(bonus.bloqueio, bloqueioItem);
+            bonus.defesa = Maior(bonus.defesa, defesaItem);
             bonus.aparar = Maior(bonus.aparar, item.m_shared.m_timedBlockBonus);
             bonus.adrenalina = Maior(bonus.adrenalina, item.m_shared.m_perfectBlockAdrenaline);
             bonus.parada = Acrescentar(bonus.parada, NomeEfeito(item.m_shared.m_perfectBlockStatusEffect));
@@ -583,11 +601,189 @@ namespace FundeAtributo
             return -2;
         }
 
+        static bool medindo;
+
+        static bool TemNumero(ItemDrop.ItemData item)
+        {
+            if (item == null || item.m_shared == null)
+                return false;
+            medindo = true;
+            float armadura;
+            float bloqueio;
+            HitData.DamageTypes dano;
+            try
+            {
+                armadura = item.GetArmor();
+                bloqueio = item.GetBaseBlockPower();
+                dano = item.GetDamage();
+            }
+            finally
+            {
+                medindo = false;
+            }
+            if (armadura > 0.5f || bloqueio > 0.5f)
+                return true;
+            if (item.m_shared.m_backstabBonus > 1.05f)
+                return true;
+            if (dano.m_blunt > 0.5f || dano.m_slash > 0.5f || dano.m_pierce > 0.5f || dano.m_chop > 0.5f || dano.m_pickaxe > 0.5f)
+                return true;
+            if (dano.m_fire > 0.5f || dano.m_frost > 0.5f || dano.m_lightning > 0.5f || dano.m_poison > 0.5f || dano.m_spirit > 0.5f)
+                return true;
+            return false;
+        }
+
+        static string FatiaNova(ItemDrop.ItemData item, float taxa)
+        {
+            float[] v = new float[15];
+            if (item == null || item.m_shared == null)
+                return "";
+            medindo = true;
+            HitData.DamageTypes dano;
+            float armadura;
+            float bloqueio;
+            float defesa;
+            try
+            {
+                dano = item.GetDamage();
+                armadura = item.GetArmor();
+                bloqueio = item.GetBaseBlockPower();
+                defesa = item.GetDeflectionForce();
+            }
+            finally
+            {
+                medindo = false;
+            }
+            Bonus gravado = LerGravado(item);
+            float[] ja = LerFatia(gravado.fatia);
+            v[0] = (dano.m_blunt + ja[0]) * taxa;
+            v[1] = (dano.m_slash + ja[1]) * taxa;
+            v[2] = (dano.m_pierce + ja[2]) * taxa;
+            v[3] = (dano.m_chop + ja[3]) * taxa;
+            v[4] = (dano.m_pickaxe + ja[4]) * taxa;
+            v[5] = (dano.m_fire + ja[5]) * taxa;
+            v[6] = (dano.m_frost + ja[6]) * taxa;
+            v[7] = (dano.m_lightning + ja[7]) * taxa;
+            v[8] = (dano.m_poison + ja[8]) * taxa;
+            v[9] = (dano.m_spirit + ja[9]) * taxa;
+            v[10] = (armadura + ja[10]) * taxa;
+            v[11] = (bloqueio + ja[11]) * taxa;
+            v[12] = (defesa + ja[12]) * taxa;
+            float aparar = item.m_shared.m_timedBlockBonus;
+            if (gravado.aparar > aparar)
+                aparar = gravado.aparar;
+            v[13] = (item.m_shared.m_backstabBonus + ja[13]) * taxa;
+            v[14] = (aparar + ja[14]) * taxa;
+            return TextoFatia(v);
+        }
+
+        static string SomarFatia(string a, string b)
+        {
+            float[] x = LerFatia(a);
+            float[] y = LerFatia(b);
+            for (int i = 0; i < x.Length; i++)
+                x[i] = x[i] + y[i];
+            return TextoFatia(x);
+        }
+
+        static float[] LerFatia(string texto)
+        {
+            float[] v = new float[15];
+            if (texto == null || texto == "")
+                return v;
+            string[] partes = texto.Split(',');
+            for (int i = 0; i < partes.Length && i < v.Length; i++)
+            {
+                float n;
+                if (float.TryParse(partes[i], NumberStyles.Float, CultureInfo.InvariantCulture, out n))
+                    v[i] = n;
+            }
+            return v;
+        }
+
+        public static float Parte(string texto, int indice)
+        {
+            float[] v = LerFatia(texto);
+            if (indice < 0 || indice >= v.Length)
+                return 0f;
+            return v[indice];
+        }
+
+        static string TextoFatia(float[] v)
+        {
+            bool tem = false;
+            for (int i = 0; i < v.Length; i++)
+            {
+                if (v[i] > 0.0001f || v[i] < -0.0001f)
+                    tem = true;
+            }
+            if (!tem)
+                return "";
+            string saida = Num(v[0]);
+            for (int i = 1; i < v.Length; i++)
+                saida = saida + "," + Num(v[i]);
+            return saida;
+        }
+
+        static void SomarDano(ref HitData.DamageTypes dano, string fatia)
+        {
+            if (medindo)
+                return;
+            float[] v = LerFatia(fatia);
+            dano.m_blunt += v[0];
+            dano.m_slash += v[1];
+            dano.m_pierce += v[2];
+            dano.m_chop += v[3];
+            dano.m_pickaxe += v[4];
+            dano.m_fire += v[5];
+            dano.m_frost += v[6];
+            dano.m_lightning += v[7];
+            dano.m_poison += v[8];
+            dano.m_spirit += v[9];
+        }
+
+        static string DescreverFatia(string fatia)
+        {
+            float[] v = LerFatia(fatia);
+            string texto = "";
+            if (v[1] > 0.5f)
+                texto = JuntarCurto(texto, "corte " + ((int)v[1]).ToString());
+            if (v[0] > 0.5f)
+                texto = JuntarCurto(texto, "contusão " + ((int)v[0]).ToString());
+            if (v[2] > 0.5f)
+                texto = JuntarCurto(texto, "perfuração " + ((int)v[2]).ToString());
+            if (v[5] > 0.5f)
+                texto = JuntarCurto(texto, "fogo herdado " + ((int)v[5]).ToString());
+            if (v[6] > 0.5f)
+                texto = JuntarCurto(texto, "gelo herdado " + ((int)v[6]).ToString());
+            if (v[7] > 0.5f)
+                texto = JuntarCurto(texto, "raio herdado " + ((int)v[7]).ToString());
+            if (v[8] > 0.5f)
+                texto = JuntarCurto(texto, "veneno herdado " + ((int)v[8]).ToString());
+            if (v[9] > 0.5f)
+                texto = JuntarCurto(texto, "espírito herdado " + ((int)v[9]).ToString());
+            if (v[10] > 0.5f)
+                texto = JuntarCurto(texto, "armadura " + ((int)v[10]).ToString());
+            if (v[11] > 0.5f)
+                texto = JuntarCurto(texto, "bloqueio herdado " + ((int)v[11]).ToString());
+            if (v[13] > 0.05f)
+                texto = JuntarCurto(texto, "facada nas costas");
+            if (texto == "")
+                return "";
+            return "números " + texto;
+        }
+
+        static string JuntarCurto(string texto, string pedaco)
+        {
+            if (texto == "")
+                return pedaco;
+            return texto + ", " + pedaco;
+        }
+
         static void Gravar(ItemDrop.ItemData item, Bonus bonus)
         {
             if (item.m_customData == null)
                 item.m_customData = new Dictionary<string, string>();
-            item.m_customData[Chave] = Num(bonus.fogo) + "|" + Num(bonus.gelo) + "|" + Num(bonus.raio) + "|" + Num(bonus.veneno) + "|" + Num(bonus.espirito) + "|" + Limpo(bonus.resistencias) + "|" + Limpo(bonus.equipar) + "|" + Limpo(bonus.ataque) + "|" + Num(bonus.bloqueio) + "|" + Num(bonus.defesa) + "|" + Num(bonus.aparar) + "|" + Limpo(bonus.parada) + "|" + Num(bonus.adrenalina) + "|" + Num(bonus.vigorCasa) + "|" + Limpo(bonus.projeteis) + "|" + Limpo(bonus.funcoes) + "|" + Limpo(bonus.modificadores);
+            item.m_customData[Chave] = Num(bonus.fogo) + "|" + Num(bonus.gelo) + "|" + Num(bonus.raio) + "|" + Num(bonus.veneno) + "|" + Num(bonus.espirito) + "|" + Limpo(bonus.resistencias) + "|" + Limpo(bonus.equipar) + "|" + Limpo(bonus.ataque) + "|" + Num(bonus.bloqueio) + "|" + Num(bonus.defesa) + "|" + Num(bonus.aparar) + "|" + Limpo(bonus.parada) + "|" + Num(bonus.adrenalina) + "|" + Num(bonus.vigorCasa) + "|" + Limpo(bonus.projeteis) + "|" + Limpo(bonus.funcoes) + "|" + Limpo(bonus.modificadores) + "|" + Limpo(bonus.fatia);
         }
 
         static string Num(float valor)
@@ -639,6 +835,8 @@ namespace FundeAtributo
             }
             if (partes.Length >= 17)
                 bonus.modificadores = partes[16];
+            if (partes.Length >= 18)
+                bonus.fatia = partes[17];
             return bonus;
         }
 
@@ -1390,6 +1588,7 @@ namespace FundeAtributo
             public string projeteis;
             public string funcoes;
             public string modificadores;
+            public string fatia;
 
             public bool Tem()
             {
@@ -1412,6 +1611,8 @@ namespace FundeAtributo
                 if (funcoes != null && funcoes != "")
                     return true;
                 if (modificadores != null && modificadores != "")
+                    return true;
+                if (fatia != null && fatia != "")
                     return true;
                 return false;
             }
@@ -1443,6 +1644,9 @@ namespace FundeAtributo
                     texto = Somar(texto, "ferramenta");
                 if (modificadores != null && modificadores != "")
                     texto = Somar(texto, "poder do berloque");
+                string numeros = DescreverFatia(fatia);
+                if (numeros != "")
+                    texto = Somar(texto, numeros);
                 if (resistencias != null && resistencias != "")
                     texto = Somar(texto, NomeRes(resistencias));
                 if (equipar != null && equipar != "")
@@ -1469,6 +1673,18 @@ namespace FundeAtributo
                     return;
                 Bonus bonus = LerGravado(__instance);
                 AplicarDano(ref __result, bonus);
+                SomarDano(ref __result, bonus.fatia);
+            }
+        }
+
+        [HarmonyPatch(typeof(ItemDrop.ItemData), "GetArmor", new System.Type[] { typeof(int), typeof(float) })]
+        static class AoArmadura
+        {
+            static void Postfix(ItemDrop.ItemData __instance, ref float __result)
+            {
+                if (medindo || Inst == null || !Inst.Ligado.Value)
+                    return;
+                __result += Parte(LerGravado(__instance).fatia, 10);
             }
         }
 
@@ -1482,6 +1698,8 @@ namespace FundeAtributo
                 Bonus bonus = LerGravado(__instance);
                 if (bonus.bloqueio > __result)
                     __result = bonus.bloqueio;
+                if (!medindo)
+                    __result += Parte(bonus.fatia, 11);
             }
         }
 
@@ -1495,6 +1713,8 @@ namespace FundeAtributo
                 Bonus bonus = LerGravado(__instance);
                 if (bonus.defesa > __result)
                     __result = bonus.defesa;
+                if (!medindo)
+                    __result += Parte(bonus.fatia, 12);
             }
         }
 
@@ -1597,6 +1817,12 @@ namespace FundeAtributo
                 if (bonus.aparar > originalParada)
                 {
                     item.m_shared.m_timedBlockBonus = bonus.aparar;
+                    mexeu = true;
+                }
+                float fatiaParada = Parte(bonus.fatia, 14);
+                if (fatiaParada > 0.001f)
+                {
+                    item.m_shared.m_timedBlockBonus = item.m_shared.m_timedBlockBonus + fatiaParada;
                     mexeu = true;
                 }
                 if (bonus.adrenalina > originalAdrenalina)
@@ -2122,6 +2348,17 @@ namespace FundeAtributo
                     mexeuAdrenalina = true;
                     item = __instance;
                 }
+                float fatiaParada = Parte(bonus.fatia, 14);
+                if (fatiaParada > 0.001f)
+                {
+                    if (!mexeuAparo)
+                    {
+                        aparoAntes = __instance.m_shared.m_timedBlockBonus;
+                        mexeuAparo = true;
+                        item = __instance;
+                    }
+                    __instance.m_shared.m_timedBlockBonus = __instance.m_shared.m_timedBlockBonus + fatiaParada;
+                }
             }
 
             static void Postfix()
@@ -2215,6 +2452,9 @@ namespace FundeAtributo
             static int profundidade;
             static ItemDrop.ItemData item;
             static StatusEffect anterior;
+            static ItemDrop.ItemData armaFacada;
+            static float facadaAntes;
+            static bool mexeuFacada;
 
             public static void Entrar(Humanoid quem)
             {
@@ -2231,18 +2471,34 @@ namespace FundeAtributo
                 profundidade = 0;
                 if (item != null && item.m_shared != null)
                     item.m_shared.m_attackStatusEffect = anterior;
+                if (mexeuFacada && armaFacada != null && armaFacada.m_shared != null)
+                    armaFacada.m_shared.m_backstabBonus = facadaAntes;
                 item = null;
                 anterior = null;
+                armaFacada = null;
+                mexeuFacada = false;
             }
 
             static void Preparar(Humanoid quem)
             {
                 item = null;
                 anterior = null;
+                armaFacada = null;
+                mexeuFacada = false;
                 if (Inst == null || !Inst.Ligado.Value || quem != Player.m_localPlayer)
                     return;
                 ItemDrop.ItemData arma = quem.GetCurrentWeapon();
-                if (arma == null || arma.m_shared == null || arma.m_shared.m_attackStatusEffect != null)
+                if (arma == null || arma.m_shared == null)
+                    return;
+                float extraFacada = Parte(LerGravado(arma).fatia, 13);
+                if (extraFacada > 0.001f)
+                {
+                    facadaAntes = arma.m_shared.m_backstabBonus;
+                    arma.m_shared.m_backstabBonus = facadaAntes + extraFacada;
+                    armaFacada = arma;
+                    mexeuFacada = true;
+                }
+                if (arma.m_shared.m_attackStatusEffect != null)
                     return;
                 Bonus bonus = LerGravado(arma);
                 StatusEffect efeito = AcharEfeito(bonus.ataque);

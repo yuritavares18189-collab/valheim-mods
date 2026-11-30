@@ -16,6 +16,8 @@ Cajado com cajado guarda a magia de cada um. No ataque sai a magia de cada um: f
 
 Ossinho, wisp e as chaves de boss fundem entre si. A ferramenta que fica, equipada, procura prata e afasta a névoa. As chaves abrem enquanto essa ferramenta estiver na bolsa. O troféu do altar não entra nessa fusão.
 
+Alem do efeito, a peca que some deixa de 15 a 20 por cento do ataque, da defesa, do bloqueio e da facada nas costas na peca que fica.
+
 Nada disso vem aplicado sozinho. As duas peças são escolhidas no F7. O texto do que passa rola, e o botão Fundir fica na janela.
 
 Escudo com escudo guarda, na peça que fica:

@@ -8,6 +8,8 @@ Cajado com cajado solta a magia de cada um. A magia nao acerta quem usa, nao se 
 
 A lista do que passa fica numa faixa com rolagem, e o botao Fundir continua na janela.
 
+Alem disso, a peca que some deixa de 15 a 20 por cento do ataque, da defesa, do bloqueio e da facada nas costas. O efeito que ja passava continua inteiro.
+
 Nada disso vem pronto. Você escolhe as duas peças no F7.
 
 So no seu jogo. A cada 5 reais no Ko-fi, a sua ideia entra. Escreve na mensagem do donate.

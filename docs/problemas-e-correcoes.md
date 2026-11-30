@@ -1,3 +1,5 @@
+A 1.0.29, alem do que a peca ja doava, passa de 15 a 20 por cento do ataque, da defesa, do bloqueio e da facada nas costas.
+
 A 1.0.28 corta a lista do F7 dentro da janela. A lista rola, e Fundir, Limpar e Fechar aparecem uma vez só, embaixo.
 
 A 1.0.27 faz o F7 abrir de novo. A 1.0.26 parava o mod inteiro porque um remendo da magia usava o nome errado do parâmetro.
