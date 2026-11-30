@@ -48,6 +48,8 @@ A 1.0.23 passa a habilidade junto, não só o efeito. Dano, esquiva, magia, arma
 
 A 1.0.24 corta a rajada do cajado fundido. Cada cajado juntado solta um tiro, e o ataque completo do outro cajado não roda de novo. A rajada repetida travava o PC de quem usava. A subida 1.0.24 no site fica em Valheim, Mods e Client-side, time Yuri18189.
 
+A 1.0.26 segura o botão Fundir na janela. O texto do que passa, quando o elmo traz muita habilidade, rola numa faixa e não empurra o botão para fora. Frase repetida sai uma vez só.
+
 A 1.0.25 corrige a magia do cajado fundido. Cada cajado solta a própria magia, com o dano dela. A magia não acerta quem usa, não gasta a vida de novo e não nasce outra magia em cadeia. Era essa cadeia que travava o PC. O troll continua de fora. A subida 1.0.25 no site fica em Valheim, Mods e Client-side, time Yuri18189.
 
 A carta esperada depois de fundir os dois escudos de metal negro e passar o resultado para o de serpente: aparar 1,5, adrenalina 5, bloqueio pelo menos 104 e força 150, mais a resistência a perfuração que o de serpente já tem. Isso só aparece se a fusão for feita com a versão que já copia o dado.

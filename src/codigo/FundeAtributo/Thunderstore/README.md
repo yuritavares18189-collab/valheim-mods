@@ -6,6 +6,8 @@ Berloque com berloque funde e vira um só. O que fica usa a habilidade de todos,
 
 Cajado com cajado solta a magia de cada um. A magia nao acerta quem usa, nao se multiplica sem fim e nao chama o troll. Ossinho, wisp e as chaves de boss fundem numa ferramenta.
 
+A lista do que passa fica numa faixa com rolagem, e o botao Fundir continua na janela.
+
 Nada disso vem pronto. Você escolhe as duas peças no F7.
 
 So no seu jogo. A cada 5 reais no Ko-fi, a sua ideia entra. Escreve na mensagem do donate.

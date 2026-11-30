@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace FundeAtributo
 {
-    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.25")]
+    [BepInPlugin("yuri.HerancaDeAtributos", "Herança de Atributos", "1.0.26")]
     public class Plugin : BaseUnityPlugin
     {
         public static Plugin Inst;
@@ -31,6 +31,7 @@ namespace FundeAtributo
         ItemDrop.ItemData origem;
         ItemDrop.ItemData destino;
         Vector2 rolagem;
+        Vector2 rolagemTexto;
 
         void Awake()
         {
@@ -42,7 +43,7 @@ namespace FundeAtributo
             CampoMelhoria = typeof(InventoryGui).GetField("m_craftUpgradeItem", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             Harmony harmonia = new Harmony("yuri.HerancaDeAtributos");
             harmonia.PatchAll(typeof(Plugin).Assembly);
-            Logger.LogInfo("Herança de Atributos 1.0.25");
+            Logger.LogInfo("Herança de Atributos 1.0.26");
         }
 
         int LerNumero(string chave, int padrao)
@@ -149,17 +150,46 @@ namespace FundeAtributo
             if (caixaA < 360f)
                 caixaA = 360f;
             float largura = caixaL - 32f;
-            float lista = caixaA - 380f;
-            if (lista < 70f)
-                lista = 70f;
+            float botoesAlt = 36f;
             Rect caixa = new Rect(20f, 20f, caixaL, caixaA);
             GUI.DrawTexture(caixa, Fundo());
-            GUILayout.BeginArea(new Rect(caixa.x + 16f, caixa.y + 14f, largura, caixa.height - 28f));
+            float yb = caixa.y + caixa.height - 14f - botoesAlt;
+            float bw = (largura - 16f) / 3f;
+            if (GUI.Button(new Rect(caixa.x + 16f, yb, bw, botoesAlt), "Fundir"))
+                Fundir(Player.m_localPlayer);
+            if (GUI.Button(new Rect(caixa.x + 24f + bw, yb, bw, botoesAlt), "Limpar"))
+            {
+                origem = null;
+                destino = null;
+            }
+            if (GUI.Button(new Rect(caixa.x + 32f + bw * 2f, yb, bw, botoesAlt), "Fechar"))
+                Aberto = false;
+            float areaH = yb - (caixa.y + 14f) - 8f;
+            if (areaH < 120f)
+                areaH = 120f;
+            GUILayout.BeginArea(new Rect(caixa.x + 16f, caixa.y + 14f, largura, areaH));
             Linha("Herança de Atributos", titulo, largura);
             Linha("Berloque com berloque: o que fica usa a habilidade de todos, não só o efeito. Dano, esquiva, magia, armadura, corrida, nado e regeneração.", texto, largura);
             Linha("Cajado fundido solta a magia de cada cajado. A magia não te acerta, não se multiplica sem fim e não chama o troll.", texto, largura);
             Linha("Escudo: primeiro o que some, depois o que fica. O que fica guarda o aparar, a adrenalina de aparo e a defesa mais alta.", texto, largura);
             Linha("Com a janela aberta o personagem não anda, não olha e não bate.", texto, largura);
+            float ajuda = 0f;
+            ajuda += titulo.CalcHeight(new GUIContent("Herança de Atributos"), largura);
+            ajuda += texto.CalcHeight(new GUIContent("Berloque com berloque: o que fica usa a habilidade de todos, não só o efeito. Dano, esquiva, magia, armadura, corrida, nado e regeneração."), largura);
+            ajuda += texto.CalcHeight(new GUIContent("Cajado fundido solta a magia de cada cajado. A magia não te acerta, não se multiplica sem fim e não chama o troll."), largura);
+            ajuda += texto.CalcHeight(new GUIContent("Escudo: primeiro o que some, depois o que fica. O que fica guarda o aparar, a adrenalina de aparo e a defesa mais alta."), largura);
+            ajuda += texto.CalcHeight(new GUIContent("Com a janela aberta o personagem não anda, não olha e não bate."), largura);
+            float resto = areaH - ajuda - 12f;
+            if (resto < 120f)
+                resto = 120f;
+            float resumoCaixa = 110f;
+            if (resto - resumoCaixa < 80f)
+                resumoCaixa = resto - 80f;
+            if (resumoCaixa < 64f)
+                resumoCaixa = 64f;
+            float lista = resto - resumoCaixa;
+            if (lista < 70f)
+                lista = 70f;
             List<ItemDrop.ItemData> itens = Itens(Player.m_localPlayer);
             rolagem = GUILayout.BeginScrollView(rolagem, GUILayout.Height(lista));
             for (int i = 0; i < itens.Count; i++)
@@ -174,18 +204,9 @@ namespace FundeAtributo
                     Escolher(item);
             }
             GUILayout.EndScrollView();
-            Linha(Resumo(), texto, largura);
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Fundir", GUILayout.Height(34f)))
-                Fundir(Player.m_localPlayer);
-            if (GUILayout.Button("Limpar", GUILayout.Height(34f)))
-            {
-                origem = null;
-                destino = null;
-            }
-            if (GUILayout.Button("Fechar", GUILayout.Height(34f)))
-                Aberto = false;
-            GUILayout.EndHorizontal();
+            rolagemTexto = GUILayout.BeginScrollView(rolagemTexto, GUILayout.Height(resumoCaixa));
+            Linha(Resumo(), texto, largura - 24f);
+            GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
 
@@ -1015,9 +1036,35 @@ namespace FundeAtributo
         {
             if (pedaco == null || pedaco == "")
                 return texto;
-            if (texto == null || texto == "")
-                return pedaco;
-            return texto + ", " + pedaco;
+            string[] novos = pedaco.Split(',');
+            for (int i = 0; i < novos.Length; i++)
+            {
+                string parte = novos[i].Trim();
+                if (parte == "")
+                    continue;
+                if (texto == null || texto == "")
+                {
+                    texto = parte;
+                    continue;
+                }
+                if (JaTemFrase(texto, parte))
+                    continue;
+                texto = texto + ", " + parte;
+            }
+            if (texto == null)
+                return "";
+            return texto;
+        }
+
+        static bool JaTemFrase(string texto, string parte)
+        {
+            string[] ja = texto.Split(',');
+            for (int i = 0; i < ja.Length; i++)
+            {
+                if (ja[i].Trim() == parte)
+                    return true;
+            }
+            return false;
         }
 
         static string NomeSkillTipo(Skills.SkillType tipo)
