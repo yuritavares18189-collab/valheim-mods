@@ -132,7 +132,7 @@ Na 1.0.1 os ícones da comida estavam um em cima do outro. O jogo reorganizava a
 - Fundidor Cheio: fundidor e alto-forno não gastam carvão e aceitam 100 minérios. Carvoaria e forja de armas continuam normais.
 - Monstros do Rio: a barra segue o peixe, a faixa verde é maior, não gasta isca.
 - Drop Triplo: 3x do que se pega, menos o inventário da morte. O extra para quando a carga enche.
-- Limpa Drop: F9 apaga o drop perto, 12 metros. Lápide e suportes ficam.
+- Limpa Drop: F9 apaga o drop perto, 12 metros. No F1, Mundo todo apaga o drop do mundo inteiro. O Raio que estava gigante quebrava a janela do F1 e volta para 12. Lápide e suportes ficam.
 - Solo Leveling: cada ação sobe todas as habilidades, multiplicador no F1 de 1 a 5, padrão 2, sem teto.
 - Flecha do jogador em 30 e flecha dos outros em 1.
 - Groups e o Roses SmarterContainers continuam desligados.

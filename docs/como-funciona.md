@@ -74,7 +74,7 @@ O que se pega entra em 3x, menos o inventário largado na morte. Quando a carga 
 
 ## Limpa Drop
 
-F9 apaga o drop no chão num raio de 12 metros. Lápide, suporte de item e suporte de armadura ficam.
+F9 apaga o drop no chão num raio de 12 metros. No F1, Mundo todo ligado apaga o drop do mundo inteiro. Lápide, suporte de item e suporte de armadura ficam. Fruta e galho do chão ficam.
 
 ## Nado Rápido
 

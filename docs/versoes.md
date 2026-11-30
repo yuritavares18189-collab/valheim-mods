@@ -20,7 +20,7 @@ Três lugares diferentes, de propósito.
 | Monstros do Rio | yuri.MonstrosDoRio | MonstrosDoRio | 1.0.14 | 1.0.15, texto |
 | Poção Livre | yuri.PocaoLivre | PocaoLivre | 1.0.4 | 1.0.5, texto |
 | Drop Triplo | yuri.DropTriplo | DropTriplo | 1.0.7, nome de tela em inglês | 1.0.11, texto |
-| Limpa Drop | yuri.LimpaDrop | LimpaDrop | 1.0.1, nome de tela em inglês | 1.0.5, texto |
+| Limpa Drop | yuri.LimpaDrop | LimpaDrop | 1.0.6 | 1.0.6 |
 | Nado Rápido | yuri.NadoRapido | NadoFundo | 1.0.2, nome de tela em inglês | 1.0.5, texto |
 | Solo Leveling | yuri.SoloLeveling | SoloLeveling | 1.0.1 | 1.0.4, texto |
 | Bom de Murro | yuri.BomDeMurro | PunhoLivre | 1.0.9, nome de tela em inglês | 1.0.12, texto |

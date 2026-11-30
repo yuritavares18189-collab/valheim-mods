@@ -1,7 +1,7 @@
-# Clear Drops
+# Limpa Drop
 
-Client-side only. Only your own game needs this mod.
+F9 apaga o drop no chao. A distancia padrao e 12 metros. No F1, Mundo todo ligado apaga o drop do mundo inteiro.
 
-Press F9 to clear ground items near you. The default reach is 12 meters. Graves, item stands and armor stands stay.
+Lapide, suporte de item e suporte de armadura ficam. Fruta e galho do chao tambem ficam.
 
-The key and the distance can be changed in Configuration Manager with F1.
+So no seu jogo. A cada 5 reais de donate no Ko-fi, a sua ideia entra. Escreve a ideia na mensagem do donate: https://ko-fi.com/yuritavares60974
